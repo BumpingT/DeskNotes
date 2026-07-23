@@ -1,0 +1,44 @@
+# Python 编译产物
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+*.egg
+
+# 构建产物 (PyInstaller)
+build/
+*.spec
+*.exe
+*.pkg
+
+# 运行数据
+data/
+server_data/
+*.db
+*.db-shm
+*.db-wal
+.secret_key
+
+# WebView2 缓存
+*.WebView2/
+
+# 临时文件
+temp_*.png
+*.log
+*.err
+*.out
+*.bat
+
+# 工具/编辑器
+.codegraph/
+.reasonix/
+reasonix.toml
+
+# Docker
+.dockerignore
+
+# OS 隐藏文件
+Thumbs.db
+.DS_Store

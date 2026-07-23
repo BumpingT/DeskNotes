@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>DeskNotes</title></head>
+<body>
+  <h1>DeskNotes Web</h1>
+  <div id="status">加载中...</div>
+  <div id="loginArea" style="display:none">
+    <input id="user" placeholder="用户名"><br>
+    <input id="pass" type="password" placeholder="密码"><br>
+    <button onclick="doReg()">注册</button>
+    <button onclick="doLog()">登录</button>
+    <div id="err"></div>
+  </div>
+  <div id="appArea" style="display:none">
+    <h2>登录成功!</h2>
+    <div id="data"></div>
+  </div>
+  <script>
+    var SERVER = window.location.origin;
+    var TOKEN = '';
+
+    function api(method, path, body) {
+      var opts = { method: method, headers: { 'Content-Type': 'application/json' } };
+      if (TOKEN) opts.headers['Authorization'] = 'Bearer ' + TOKEN;
+      if (body) opts.body = JSON.stringify(body);
+      return fetch(SERVER + path, opts).then(function(r) { return r.json(); });
+    }
+
+    document.getElementById('status').textContent = '连接中...';
+
+    // Test health
+    api('GET', '/api/health').then(function(r) {
+      document.getElementById('status').textContent = '已连接 ✓';
+      document.getElementById('loginArea').style.display = 'block';
+    }).catch(function(e) {
+      document.getElementById('status').textContent = '连接失败: ' + e.message;
+    });
+
+    function doReg() {
+      var u = document.getElementById('user').value;
+      var p = document.getElementById('pass').value;
+      document.getElementById('err').textContent = '注册中...';
+      api('POST', '/api/auth/register', { username: u, password: p }).then(function(r) {
+        if (r.success) {
+          TOKEN = r.token;
+          document.getElementById('err').textContent = '注册成功!';
+          document.getElementById('loginArea').style.display = 'none';
+          document.getElementById('appArea').style.display = 'block';
+          document.getElementById('data').textContent = '用户: ' + r.username;
+        } else {
+          document.getElementById('err').textContent = r.error || '失败';
+        }
+      }).catch(function(e) {
+        document.getElementById('err').textContent = '错误: ' + e.message;
+      });
+    }
+
+    function doLog() {
+      var u = document.getElementById('user').value;
+      var p = document.getElementById('pass').value;
+      document.getElementById('err').textContent = '登录中...';
+      api('POST', '/api/auth/login', { username: u, password: p }).then(function(r) {
+        if (r.success) {
+          TOKEN = r.token;
+          document.getElementById('err').textContent = '登录成功!';
+          document.getElementById('loginArea').style.display = 'none';
+          document.getElementById('appArea').style.display = 'block';
+          document.getElementById('data').textContent = '用户: ' + r.username;
+        } else {
+          document.getElementById('err').textContent = r.error || '失败';
+        }
+      }).catch(function(e) {
+        document.getElementById('err').textContent = '错误: ' + e.message;
+      });
+    }
+  </script>
+</body>
+</html>

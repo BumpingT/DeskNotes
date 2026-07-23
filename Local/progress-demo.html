@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>四角拖拽缩放原型</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+body {
+  background: #1a1a2e;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  font-family: -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* ─── 模拟窗口 ─── */
+.window {
+  width: 520px;
+  height: 420px;
+  background: #0f0f1a;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 10px;
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.4);
+  transition: none;
+}
+
+/* ─── 标题栏（拖拽区） ─── */
+.title-bar {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  -webkit-app-region: drag;
+  cursor: grab;
+  flex-shrink: 0;
+}
+.title-bar:active { cursor: grabbing; }
+.title-bar span {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.3);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.title-bar .btns {
+  position: absolute;
+  right: 10px;
+  display: flex;
+  gap: 6px;
+}
+.title-bar .btns button {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  font-size: 0;
+}
+.btn-min { background: #facc15; }
+.btn-max { background: #22c55e; }
+.btn-close { background: #ef4444; }
+
+/* ─── 内容区 ─── */
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px;
+}
+.content .icon { font-size: 36px; opacity: 0.3; }
+.content .title { font-size: 16px; color: rgba(255,255,255,0.5); font-weight: 600; }
+.content .desc { font-size: 12px; color: rgba(255,255,255,0.2); text-align: center; line-height: 1.6; }
+
+/* ─── 底部状态栏 ─── */
+.status-bar {
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  border-top: 1px solid rgba(255,255,255,0.04);
+  flex-shrink: 0;
+  font-size: 10px;
+  color: rgba(255,255,255,0.15);
+}
+.status-bar .size-info { color: rgba(255,255,255,0.25); font-family: monospace; }
+
+/* ─── 四角拖拽手柄 ─── */
+.resize-handle {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  z-index: 100;
+}
+/* 右下 */
+.resize-handle.br {
+  bottom: 0; right: 0;
+  cursor: nwse-resize;
+}
+.resize-handle.br::after {
+  content: ''; position: absolute; bottom: 3px; right: 3px;
+  width: 9px; height: 9px;
+  border-right: 2px solid rgba(255,255,255,0.15);
+  border-bottom: 2px solid rgba(255,255,255,0.15);
+  border-radius: 0 0 3px 0;
+}
+.resize-handle.br::before {
+  content: ''; position: absolute; bottom: 9px; right: 9px;
+  width: 4px; height: 4px;
+  border-right: 1.5px solid rgba(255,255,255,0.08);
+  border-bottom: 1.5px solid rgba(255,255,255,0.08);
+  border-radius: 0 0 2px 0;
+}
+/* 左下 */
+.resize-handle.bl {
+  bottom: 0; left: 0;
+  cursor: nesw-resize;
+}
+.resize-handle.bl::after {
+  content: ''; position: absolute; bottom: 3px; left: 3px;
+  width: 9px; height: 9px;
+  border-left: 2px solid rgba(255,255,255,0.15);
+  border-bottom: 2px solid rgba(255,255,255,0.15);
+  border-radius: 0 0 0 3px;
+}
+.resize-handle.bl::before {
+  content: ''; position: absolute; bottom: 9px; left: 9px;
+  width: 4px; height: 4px;
+  border-left: 1.5px solid rgba(255,255,255,0.08);
+  border-bottom: 1.5px solid rgba(255,255,255,0.08);
+  border-radius: 0 0 0 2px;
+}
+/* 右上 */
+.resize-handle.tr {
+  top: 0; right: 0;
+  cursor: nesw-resize;
+}
+.resize-handle.tr::after {
+  content: ''; position: absolute; top: 3px; right: 3px;
+  width: 9px; height: 9px;
+  border-right: 2px solid rgba(255,255,255,0.15);
+  border-top: 2px solid rgba(255,255,255,0.15);
+  border-radius: 0 3px 0 0;
+}
+.resize-handle.tr::before {
+  content: ''; position: absolute; top: 9px; right: 9px;
+  width: 4px; height: 4px;
+  border-right: 1.5px solid rgba(255,255,255,0.08);
+  border-top: 1.5px solid rgba(255,255,255,0.08);
+  border-radius: 0 2px 0 0;
+}
+/* 左上 */
+.resize-handle.tl {
+  top: 0; left: 0;
+  cursor: nwse-resize;
+}
+.resize-handle.tl::after {
+  content: ''; position: absolute; top: 3px; left: 3px;
+  width: 9px; height: 9px;
+  border-left: 2px solid rgba(255,255,255,0.15);
+  border-top: 2px solid rgba(255,255,255,0.15);
+  border-radius: 3px 0 0 0;
+}
+.resize-handle.tl::before {
+  content: ''; position: absolute; top: 9px; left: 9px;
+  width: 4px; height: 4px;
+  border-left: 1.5px solid rgba(255,255,255,0.08);
+  border-top: 1.5px solid rgba(255,255,255,0.08);
+  border-radius: 2px 0 0 0;
+}
+/* hover 高亮 */
+.resize-handle:hover::after { border-color: #3b82f6; }
+.resize-handle:hover::before { border-color: #3b82f6; }
+
+/* ─── 提示标签 ─── */
+.corner-label {
+  position: absolute;
+  font-size: 8px;
+  color: rgba(255,255,255,0.08);
+  pointer-events: none;
+  font-family: monospace;
+  font-weight: 700;
+}
+.corner-label.br { bottom: 22px; right: 22px; }
+.corner-label.bl { bottom: 22px; left: 22px; }
+.corner-label.tr { top: 22px; right: 22px; }
+.corner-label.tl { top: 22px; left: 22px; }
+
+/* ─── 底部说明 ─── */
+.footer {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  font-size: 12px;
+  color: rgba(255,255,255,0.2);
+  line-height: 1.8;
+}
+.footer kbd {
+  background: rgba(255,255,255,0.06);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  color: rgba(255,255,255,0.4);
+}
+</style>
+</head>
+<body>
+
+<div class="window" id="window">
+  <!-- 标题栏 -->
+  <div class="title-bar" id="titleBar">
+    <span>DeskNotes</span>
+    <div class="btns">
+      <button class="btn-min" title="最小化"></button>
+      <button class="btn-max" title="最大化"></button>
+      <button class="btn-close" title="关闭"></button>
+    </div>
+  </div>
+
+  <!-- 内容 -->
+  <div class="content">
+    <div class="icon">🪟</div>
+    <div class="title">四角拖拽缩放</div>
+    <div class="desc">
+      拖拽窗口四个角的<br>
+      小三角手柄来缩放窗口<br>
+      <span style="font-size:10px;color:rgba(255,255,255,0.12)">
+        左上/左下/右上角缩放时会同时移动窗口位置
+      </span>
+    </div>
+  </div>
+
+  <!-- 状态栏 -->
+  <div class="status-bar">
+    <span>拖拽四角手柄试试</span>
+    <span class="size-info" id="sizeInfo">520 × 420</span>
+  </div>
+
+  <!-- 四角手柄 -->
+  <div class="resize-handle br" data-corner="br"></div>
+  <div class="resize-handle bl" data-corner="bl"></div>
+  <div class="resize-handle tr" data-corner="tr"></div>
+  <div class="resize-handle tl" data-corner="tl"></div>
+
+  <!-- 角标签 -->
+  <div class="corner-label br">↘</div>
+  <div class="corner-label bl">↙</div>
+  <div class="corner-label tr">↗</div>
+  <div class="corner-label tl">↖</div>
+</div>
+
+<div class="footer">
+  拖拽 <kbd>↖</kbd> <kbd>↗</kbd> <kbd>↙</kbd> <kbd>↘</kbd> 四角缩放 · 每个角光标不同<br>
+  真实 EXE 中左上/左下/右上还会同时移动窗口位置
+</div>
+
+<script>
+const win = document.getElementById('window');
+const sizeInfo = document.getElementById('sizeInfo');
+
+let resizing = false;
+let corner = '';
+let startMX, startMY;
+let startW, startH;
+let startX, startY;
+
+const MIN_W = 360, MIN_H = 300;
+
+// 初始化窗口居中
+function centerWindow() {
+  const sw = window.innerWidth;
+  const sh = window.innerHeight;
+  win.style.left = Math.round((sw - win.offsetWidth) / 2) + 'px';
+  win.style.top = Math.round((sh - win.offsetHeight) / 2) + 'px';
+}
+
+function updateSizeInfo() {
+  const w = win.offsetWidth;
+  const h = win.offsetHeight;
+  sizeInfo.textContent = w + ' × ' + h;
+}
+
+// 窗口居中
+centerWindow();
+
+document.addEventListener('mousedown', e => {
+  const handle = e.target.closest('.resize-handle');
+  if (!handle) return;
+  corner = handle.dataset.corner;
+  resizing = true;
+
+  startMX = e.clientX;
+  startMY = e.clientY;
+  startW = win.offsetWidth;
+  startH = win.offsetHeight;
+  startX = parseInt(win.style.left) || 0;
+  startY = parseInt(win.style.top) || 0;
+
+  e.preventDefault();
+});
+
+document.addEventListener('mousemove', e => {
+  if (!resizing) return;
+
+  const dx = e.clientX - startMX;
+  const dy = e.clientY - startMY;
+  let newW, newH, newX, newY;
+
+  switch (corner) {
+    case 'bl': // 左下：宽左缩，高下扩，x右移
+      newW = Math.max(MIN_W, startW - dx);
+      newH = Math.max(MIN_H, startH + dy);
+      newX = startX + (startW - newW);
+      win.style.left = newX + 'px';
+      win.style.width = newW + 'px';
+      win.style.height = newH + 'px';
+      break;
+    case 'tr': // 右上：宽右扩，高上缩，y下移
+      newW = Math.max(MIN_W, startW + dx);
+      newH = Math.max(MIN_H, startH - dy);
+      newY = startY + (startH - newH);
+      win.style.top = newY + 'px';
+      win.style.width = newW + 'px';
+      win.style.height = newH + 'px';
+      break;
+    case 'tl': // 左上：宽左缩，高上缩，x右移，y下移
+      newW = Math.max(MIN_W, startW - dx);
+      newH = Math.max(MIN_H, startH - dy);
+      newX = startX + (startW - newW);
+      newY = startY + (startH - newH);
+      win.style.left = newX + 'px';
+      win.style.top = newY + 'px';
+      win.style.width = newW + 'px';
+      win.style.height = newH + 'px';
+      break;
+    default: // 'br' 右下：宽右扩，高下扩
+      newW = Math.max(MIN_W, startW + dx);
+      newH = Math.max(MIN_H, startH + dy);
+      win.style.width = newW + 'px';
+      win.style.height = newH + 'px';
+      break;
+  }
+  updateSizeInfo();
+});
+
+document.addEventListener('mouseup', () => {
+  if (resizing) {
+    resizing = false;
+    corner = '';
+  }
+});
+
+// 标题栏拖拽移动窗口
+let dragging = false;
+let dragSX, dragSY, dragOX, dragOY;
+
+document.getElementById('titleBar').addEventListener('mousedown', e => {
+  if (e.target.closest('button')) return;
+  dragging = true;
+  dragSX = e.clientX;
+  dragSY = e.clientY;
+  dragOX = win.offsetLeft;
+  dragOY = win.offsetTop;
+  e.preventDefault();
+});
+
+document.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  win.style.left = (dragOX + e.clientX - dragSX) + 'px';
+  win.style.top = (dragOY + e.clientY - dragSY) + 'px';
+});
+
+document.addEventListener('mouseup', () => { dragging = false; });
+
+// 初始
+updateSizeInfo();
+</script>
+</body>
+</html>

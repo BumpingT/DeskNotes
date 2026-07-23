@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeskNotes 用户手册</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #0f0f1a;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: rgba(255,255,255,0.85);
+  line-height: 1.7;
+}
+.page {
+  max-width: 680px;
+  width: 100%;
+  margin: 40px 20px;
+  background: rgba(18, 18, 28, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,0.05);
+  border-radius: 12px;
+  padding: 36px 32px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+
+h1 {
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+h1 span { font-size: 24px; }
+.subtitle {
+  font-size: 13px;
+  color: rgba(255,255,255,0.30);
+  margin-bottom: 28px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  padding-bottom: 16px;
+}
+
+h2 {
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.85);
+  margin: 24px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+h2:first-of-type { margin-top: 0; }
+
+p, li { font-size: 13px; color: rgba(255,255,255,0.65); }
+li { margin-bottom: 4px; }
+
+ul { padding-left: 18px; margin: 6px 0; }
+
+strong { color: rgba(255,255,255,0.85); font-weight: 600; }
+code {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 12px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  color: #93c5fd;
+}
+
+.card {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.05);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin: 10px 0;
+}
+
+.card-title { font-size: 12px; color: rgba(255,255,255,0.40); margin-bottom: 6px; }
+
+.tag {
+  display: inline-block;
+  background: rgba(59,130,246,0.12);
+  color: #93c5fd;
+  padding: 1px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  margin: 1px 2px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0;
+}
+th {
+  font-size: 11px;
+  color: rgba(255,255,255,0.40);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  padding: 6px 10px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  background: rgba(255,255,255,0.02);
+}
+td {
+  font-size: 13px;
+  color: rgba(255,255,255,0.65);
+  padding: 6px 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+
+.divider { height: 1px; background: rgba(255,255,255,0.04); margin: 20px 0; }
+
+.step {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 8px 0;
+}
+.step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: rgba(59,130,246,0.15);
+  color: #93c5fd;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.step-body { flex: 1; }
+.step-body p { margin: 0; }
+
+.warn {
+  background: rgba(239,68,68,0.08);
+  border: 1px solid rgba(239,68,68,0.15);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 10px 0;
+  font-size: 12px;
+  color: #fca5a5;
+}
+.info {
+  background: rgba(59,130,246,0.08);
+  border: 1px solid rgba(59,130,246,0.12);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 10px 0;
+  font-size: 12px;
+  color: #93c5fd;
+}
+
+.footer {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255,255,255,0.04);
+  font-size: 11px;
+  color: rgba(255,255,255,0.20);
+  text-align: center;
+}
+</style>
+</head>
+<body>
+
+<div class="page">
+
+<h1><span>📌</span> DeskNotes</h1>
+<div class="subtitle">本地桌面密码管理 + 待办事项工具 · v1.1</div>
+
+<!-- 快速开始 -->
+<h2>🚀 快速开始</h2>
+<div class="step">
+  <div class="step-num">1</div>
+  <div class="step-body"><p>双击 <code>DeskNotes.exe</code> 运行</p></div>
+</div>
+<div class="step">
+  <div class="step-num">2</div>
+  <div class="step-body"><p>自动创建本地数据库，直接开始使用</p></div>
+</div>
+<div class="step">
+  <div class="step-num">3</div>
+  <div class="step-body"><p>用完关闭，数据自动保存在本机</p></div>
+</div>
+
+<div class="info">无需安装、无需注册、无需联网，双击即用。</div>
+
+<!-- 功能概览 -->
+<h2>📖 功能介绍</h2>
+
+<p><strong>🔑 账号管理</strong> — 存储各平台账号密码</p>
+<ul>
+  <li>支持平台、用户名、密码、备注、标签</li>
+  <li>密码使用 <code>PBKDF2 + HMAC</code> 加密存储</li>
+  <li>支持搜索、显示/隐藏密码、一键复制</li>
+</ul>
+
+<p><strong>✅ 待办事项</strong> — 管理任务列表</p>
+<ul>
+  <li>支持标题、描述、优先级（低/中/高）、截止日期</li>
+  <li>勾选完成 / 取消完成</li>
+  <li>拖拽排序（同一状态组内）</li>
+  <li>搜索过滤</li>
+</ul>
+
+<p><strong>📊 报表</strong> — 查看待办统计</p>
+<ul>
+  <li>日报、周报、月报、自定义日期范围</li>
+  <li>完成率、优先级分布、事项详情</li>
+  <li>复制文本 / 导出 MD / HTML / CSV / <strong>Excel</strong></li>
+  <li>Excel 包含 7 个 Sheet：统计概览、账号概览、账号列表、事项详情（带优先级颜色）、逾期事项、完成率趋势、每日统计</li>
+</ul>
+
+<p><strong>📎 附件</strong> — 给账号关联文件（Excel / Word / 图片 等）</p>
+<ul>
+  <li>文件存入 SQLite 数据库，删除源文件不影响</li>
+  <li>点击打开 → 提取到临时目录 → 系统默认程序打开</li>
+  <li>单文件上限 50MB</li>
+  <li>临时文件每次启动自动清理</li>
+</ul>
+            <p><strong>📚 知识库</strong> — 管理知识文档</p>
+            <ul>
+              <li>支持文件夹分类和文档管理</li>
+              <li>导入 TXT / DOCX / XLSX / PPTX 文件</li>
+              <li>导出保持原始格式（导入 xlsx 导出 xlsx）</li>
+              <li>日期显示格式简洁（MM-DD HH:mm）</li>
+              <li>支持搜索过滤</li>
+            </ul>
+
+
+<!-- 顶部操作 -->
+<h2>🎛️ 顶部操作栏</h2>
+<table>
+  <tr><th>图标</th><th>功能</th><th>说明</th></tr>
+  <tr><td>🌙 / ☀️</td><td>切换主题</td><td>暗色 / 白色</td></tr>
+  <tr><td>📌</td><td>窗口置顶</td><td>始终在其他窗口上方</td></tr>
+  <tr><td>🔓 / 🔒</td><td>固定位置</td><td>锁定后窗口不可拖动</td></tr>
+  <tr><td>❓</td><td>打开帮助</td><td>查看本用户手册</td></tr>
+  <tr><td>─</td><td>最小化</td><td>带渐出动画到任务栏</td></tr>
+  <tr><td>✕</td><td>关闭</td><td>退出程序</td></tr>
+</table>
+
+<!-- 底部操作 -->
+<h2>📋 底部状态栏</h2>
+<table>
+  <tr><th>按钮</th><th>功能</th></tr>
+  <tr><td>📋 日志</td><td>用记事本打开运行日志</td></tr>
+  <tr><td>💾 备份</td><td>导出加密备份文件（.desk）</td></tr>
+  <tr><td>📂 恢复</td><td>导入备份文件恢复数据</td></tr>
+</table>
+
+<!-- 快捷键 -->
+<h2>⌨️ 快捷键</h2>
+<table>
+  <tr><th>按键</th><th>功能</th></tr>
+  <tr><td><code>Esc</code></td><td>关闭当前弹窗</td></tr>
+  <tr><td><code>Alt + 1</code></td><td>切换到账号标签页</td></tr>
+  <tr><td><code>Alt + 2</code></td><td>切换到待办标签页</td></tr>
+  <tr><td><code>Alt + 3</code></td><td>切换到报表标签页</td></tr>
+</table>
+
+<!-- 数据 -->
+<h2>💾 数据存储</h2>
+<div class="card">
+  <div class="card-title">所有数据存在本机，不会上传任何网络</div>
+  <table>
+    <tr><th>数据</th><th>位置</th></tr>
+    <tr><td>数据库（账号、待办、附件）</td><td><code>%APPDATA%\DeskNotes\data\desknotes.db</code></td></tr>
+    <tr><td>加密密钥</td><td><code>%APPDATA%\DeskNotes\data\.enc_key</code>（DPAPI 保护）</td></tr>
+    <tr><td>运行日志</td><td><code>%APPDATA%\DeskNotes\data\desknotes.log</code></td></tr>
+  </table>
+  <p style="font-size:11px;color:rgba(255,255,255,0.30);margin-top:6px;">
+  实际路径：<code>C:\Users\你的用户名\AppData\Roaming\DeskNotes\data\</code>
+  </p>
+  <p style="font-size:11px;color:rgba(255,255,255,0.30);margin-top:4px;">
+  支持 500+ 条账号和 500+ 条待办记录，数据量大时请定期备份。
+  </p>
+</div>
+
+<div class="warn">
+  删除 <code>%APPDATA%\DeskNotes\data\</code> 目录会清空全部数据，不可恢复。建议定期使用底部「备份」功能导出加密备份。
+</div>
+
+<!-- 备份 -->
+<h2>🔄 备份与恢复</h2>
+<p>备份文件是 <code>.desk</code> 格式（加密 JSON，与账号密码相同的加密算法），可以复制到 U 盘或云盘。重装系统后，打开 exe → 点「恢复」→ 选择备份文件即可还原全部数据。</p>
+
+<!-- 常见问题 -->
+<h2>❓ 常见问题</h2>
+
+<p><strong>需要联网吗？</strong></p>
+<p>完全不需要。这是一个纯本地工具，断网也能正常使用。</p>
+
+<p><strong>换电脑怎么迁移数据？</strong></p>
+<p>旧电脑点「💾 备份」→ 生成 .desk 文件 → 复制到新电脑 → 点「📂 恢复」。</p>
+
+<p><strong>文件发别人，对方能看到我的数据吗？</strong></p>
+<p>不会。数据存在 <code>%APPDATA%</code> 下，每台电脑各自独立。发给别人的 exe 是空数据库。</p>
+
+<p><strong>密码安全吗？</strong></p>
+<p>账号密码使用 PBKDF2-HMAC-SHA256（10 万次迭代）派生密钥 + HMAC 流密码加密。加密密钥通过 Windows DPAPI 保护，仅当前用户可解密。</p>
+
+<p><strong>支持 Windows 7 吗？</strong></p>
+<p>需要手动安装 <a href="https://developer.microsoft.com/microsoft-edge/webview2/" style="color:#93c5fd;">WebView2 Runtime</a>。Windows 10/11 自带无需安装。</p>
+
+<div class="divider"></div>
+
+<div class="footer">
+  DeskNotes · 纯本地桌面工具 · 数据由你掌握
+</div>
+
+</div>
+
+</body>
+</html>

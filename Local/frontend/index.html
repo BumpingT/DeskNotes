@@ -1,0 +1,3669 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeskNotes</title>
+<style>
+/* DeskNotes 主应用样式 — 深色主题单页应用 */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #0f0f1a;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overflow: hidden;
+  user-select: none;
+  -webkit-app-region: no-drag;
+}
+.drag-bar { -webkit-app-region: drag; }
+.drag-bar button, .drag-bar .color-swatch { -webkit-app-region: no-drag; }
+.main-window {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #0f0f1a;
+  transition: opacity 0.3s ease;
+}
+.main-window.fade-out {
+  opacity: 0;
+}
+.drag-bar {
+  height: 36px;
+  display: flex; align-items: center;
+  padding: 0 10px 0 14px; flex-shrink: 0;
+  background: linear-gradient(180deg, rgba(59,130,246,0.06) 0%, transparent 100%);
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  cursor: default;
+}
+.drag-title { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.35); letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px; }
+.drag-title span { font-size: 15px; }
+.drag-actions { margin-left: auto; display: flex; gap: 4px; align-items: center; }
+.no-drag { -webkit-app-region: no-drag; }
+.drag-btn {
+  width: 30px; height: 26px; display: flex; align-items: center; justify-content: center;
+  background: transparent; border: none; border-radius: 5px;
+  color: rgba(255,255,255,0.40); cursor: pointer; font-size: 13px; font-family: inherit; transition: all 0.15s;
+}
+.drag-btn:hover { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.8); }
+.drag-btn.minimize:hover { background: rgba(255,255,255,0.09); }
+.drag-btn.close:hover { background: #ef4444; color: #fff; }
+.help-btn { font-weight: 700; font-size: 15px; font-family: inherit; }
+.help-btn:hover { background: rgba(59,130,246,0.2); color: #60a5fa; }
+.pin-btn {
+  width: 28px; height: 26px; display: flex; align-items: center; justify-content: center;
+  background: transparent; border: none; border-radius: 5px;
+  color: rgba(255,255,255,0.30); cursor: pointer; font-size: 12px; transition: all 0.15s; margin-right: 2px;
+}
+.pin-btn:hover { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.7); }
+.pin-btn.active { color: #3b82f6; background: rgba(59,130,246,0.10); }
+.color-palette { display: flex; gap: 4px; margin-right: 6px; padding-right: 6px; border-right: 1px solid rgba(255,255,255,0.06); align-items: center; }
+.color-swatch {
+  width: 24px; height: 24px; border-radius: 5px; border: 1.5px solid rgba(255,255,255,0.08);
+  cursor: pointer; transition: all 0.15s; flex-shrink: 0; font-size: 12px;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; font-family: inherit; padding: 0;
+}
+.color-swatch:hover { transform: scale(1.1); border-color: rgba(255,255,255,0.25); }
+.color-swatch.active { border-color: #3b82f6; box-shadow: 0 0 6px rgba(59,130,246,0.4); }
+.theme-white .color-swatch { border-color: rgba(0,0,0,0.08); }
+.theme-white .color-swatch:hover { border-color: rgba(0,0,0,0.25); }
+
+/* ===== WHITE THEME ===== */
+.theme-white, .theme-white .main-window { background: #f5f5f5; }
+.theme-white .drag-bar { border-bottom-color: rgba(0,0,0,0.06); }
+.theme-white .drag-title { color: rgba(0,0,0,0.35); }
+.theme-white .drag-btn { color: rgba(0,0,0,0.35); }
+.theme-white .drag-btn:hover { background: rgba(0,0,0,0.05); color: rgba(0,0,0,0.7); }
+.theme-white .pin-btn { color: rgba(0,0,0,0.30); }
+.theme-white .pin-btn:hover { background: rgba(0,0,0,0.05); color: rgba(0,0,0,0.6); }
+.theme-white .pin-btn.active { color: #3b82f6; background: rgba(59,130,246,0.10); }
+.theme-white .tab { color: rgba(0,0,0,0.40); }
+.theme-white .tab:hover { color: rgba(0,0,0,0.6); background: rgba(0,0,0,0.03); }
+.theme-white .tab.active { color: rgba(0,0,0,0.85); }
+.theme-white .content-card { background: rgba(255,255,255,0.7); border-color: rgba(0,0,0,0.06); }
+.theme-white .search-input { background: rgba(0,0,0,0.04); border-color: rgba(0,0,0,0.08); color: rgba(0,0,0,0.8); }
+.theme-white .search-input::placeholder { color: rgba(0,0,0,0.25); }
+.theme-white thead th { background: #f5f5f5; color: rgba(0,0,0,0.45); border-bottom-color: rgba(0,0,0,0.06); }
+.theme-white tbody td { color: rgba(0,0,0,0.8); border-bottom-color: rgba(0,0,0,0.03); }
+.theme-white tbody tr:hover td { background: rgba(0,0,0,0.03) !important; }
+.theme-white .cell-platform { color: #000 !important; }
+.theme-white .cell-username { color: rgba(0,0,0,0.85) !important; }
+.theme-white .cell-note { color: rgba(0,0,0,0.70) !important; }
+.theme-white .tag { background: rgba(59,130,246,0.10); color: #3b82f6; }
+.theme-white .icon-btn { color: rgba(0,0,0,0.30); }
+.theme-white .icon-btn:hover { background: rgba(0,0,0,0.05); }
+.theme-white .table-footer span { color: rgba(0,0,0,0.20); }
+.theme-white .table-container::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.10); }
+.theme-white .table-container::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.18); }
+.theme-white .todo-scroll::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.08); }
+.theme-white .todo-scroll::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.14); }
+.theme-white .report-content::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.08); }
+.theme-white .report-content::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.14); }
+.theme-white .todo-item { border-bottom-color: rgba(0,0,0,0.03); }
+.theme-white .todo-item:hover { background: rgba(0,0,0,0.03); }
+.theme-white .todo-item.drag-over { border-top-color: #3b82f6; background: rgba(59,130,246,0.06); }
+.theme-white .todo-col-title.in-progress { color: #93c5fd; font-style: italic; }
+.theme-white .todo-toggle.in-progress { filter: none; opacity: 0.85; }
+.theme-white .todo-col-title.active { color: rgba(0,0,0,0.8); }
+.theme-white .todo-col-title.completed { color: rgba(0,0,0,0.25) !important; }
+.theme-white .todo-col-desc { color: rgba(0,0,0,0.60); }
+.theme-white .todo-col-due { color: rgba(0,0,0,0.65); }
+.theme-white .todo-col-title.in-progress { color: #3b82f6; }
+.todo-col-period { color: rgba(255,255,255,0.45); }
+.theme-white .todo-col-period { color: rgba(0,0,0,0.65); }
+
+.theme-white .stat-card { background: rgba(0,0,0,0.03); border-color: rgba(0,0,0,0.05); }
+.theme-white .stat-label { color: rgba(0,0,0,0.35); }
+.theme-white .chart-card { background: rgba(0,0,0,0.02); border-color: rgba(0,0,0,0.03); }
+.theme-white .chart-title { color: rgba(0,0,0,0.35); }
+.theme-white .bar-label { color: rgba(0,0,0,0.25); }
+.theme-white .detail-table th { color: rgba(0,0,0,0.30); border-bottom-color: rgba(0,0,0,0.04); }
+.theme-white .detail-table td { color: rgba(0,0,0,0.7); border-bottom-color: rgba(0,0,0,0.02); }
+.theme-white .radio-btn { background: rgba(0,0,0,0.03); color: rgba(0,0,0,0.40); border-color: rgba(0,0,0,0.06); }
+.theme-white .radio-btn:hover { background: rgba(0,0,0,0.05); color: rgba(0,0,0,0.6); }
+.theme-white .radio-btn.active { background: rgba(59,130,246,0.15); color: #2563eb; border-color: rgba(59,130,246,0.3); }
+.theme-white .btn-export { background: rgba(0,0,0,0.03); color: rgba(0,0,0,0.45); border-color: rgba(0,0,0,0.06); }
+.theme-white .btn-export:hover { background: rgba(0,0,0,0.06); color: rgba(0,0,0,0.7); }
+.theme-white .empty-title { color: rgba(0,0,0,0.35); }
+.theme-white .empty-desc { color: rgba(0,0,0,0.20); }
+.theme-white .report-period { color: rgba(0,0,0,0.35); }
+.theme-white .status-bar { border-top-color: rgba(0,0,0,0.04); }
+.theme-white .status-text { color: rgba(0,0,0,0.18); }
+.theme-white .status-btn { color: rgba(0,0,0,0.28); }
+.theme-white .status-btn:hover { background: rgba(0,0,0,0.05); color: rgba(0,0,0,0.55); }
+.theme-white .status-btn:active { background: rgba(0,0,0,0.08); }
+.theme-white .password-text { color: rgba(0,0,0,0.60) !important; }
+.theme-white .toast { background: rgba(240,240,245,0.95); color: rgba(0,0,0,0.8); border-color: rgba(0,0,0,0.06); }
+.theme-white .modal-box { background: rgba(250,250,252,0.96); border-color: rgba(0,0,0,0.08); }
+.theme-white .modal-title { color: rgba(0,0,0,0.8); }
+.theme-white .modal-label { color: rgba(0,0,0,0.35); }
+.theme-white .modal-input { background: rgba(0,0,0,0.04); border-color: rgba(0,0,0,0.08); color: rgba(0,0,0,0.8); }
+.theme-white .modal-textarea { background: rgba(0,0,0,0.04); border-color: rgba(0,0,0,0.08); color: rgba(0,0,0,0.8); }
+.theme-white .modal-select { background: rgba(0,0,0,0.04); border-color: rgba(0,0,0,0.08); color: rgba(0,0,0,0.8); }
+.theme-white .modal-select option { background: #fff; color: #000; }
+.theme-white .modal-btn-cancel { background: rgba(0,0,0,0.05); color: rgba(0,0,0,0.5); }
+.theme-white .modal-btn-cancel:hover { background: rgba(0,0,0,0.08); }
+.theme-white .popconfirm-box { background: rgba(250,250,252,0.96); border-color: rgba(0,0,0,0.06); }
+.theme-white .popconfirm-text { color: rgba(0,0,0,0.7); }
+.theme-white .pop-btn-cancel { background: rgba(0,0,0,0.05); color: rgba(0,0,0,0.45); }
+.theme-white .pop-btn-cancel:hover { background: rgba(0,0,0,0.08); }
+
+.header { display: flex; align-items: center; padding: 0 12px; flex-shrink: 0; }
+.tab-group { display: flex; gap: 2px; flex: 1; position: relative; }
+.tab {
+  padding: 7px 14px; font-size: 13px; color: rgba(255,255,255,0.45);
+  cursor: pointer; border-radius: 6px 6px 0 0; display: flex; align-items: center; gap: 6px;
+  transition: all 0.2s; background: transparent; border: none; font-family: inherit;
+}
+.tab:hover { color: rgba(255,255,255,0.7); background: rgba(255,255,255,0.03); }
+.tab.active { color: rgba(255,255,255,0.95); }
+.tab-icon { font-size: 14px; opacity: 0.7; }
+.tab.active .tab-icon { opacity: 1; }
+.tab-indicator {
+  position: absolute; bottom: 0; left: 14px; height: 2px;
+  background: #3b82f6; border-radius: 2px;
+  transition: left 0.25s cubic-bezier(0.4, 0, 0.2, 1), width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 0 8px rgba(59,130,246,0.35);
+}
+.content-card {
+  margin: 6px 10px 0; background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 10px;
+  overflow: hidden; flex: 1; display: flex; flex-direction: column; min-height: 0; position: relative;
+}
+/* ─── Four-corner resize handles ─── */
+.resize-handle {
+  position: fixed; z-index: 100;
+  width: 20px; height: 20px;
+  pointer-events: auto;
+  -webkit-app-region: no-drag;
+}
+.resize-handle.br { bottom: 0; right: 0; cursor: nwse-resize; }
+.resize-handle.br::after {
+  content: ''; position: absolute; bottom: 3px; right: 3px;
+  width: 9px; height: 9px;
+  border-right: 2px solid rgba(255,255,255,0.15);
+  border-bottom: 2px solid rgba(255,255,255,0.15);
+  border-radius: 0 0 3px 0;
+}
+.resize-handle.br::before {
+  content: ''; position: absolute; bottom: 9px; right: 9px;
+  width: 4px; height: 4px;
+  border-right: 1.5px solid rgba(255,255,255,0.08);
+  border-bottom: 1.5px solid rgba(255,255,255,0.08);
+  border-radius: 0 0 2px 0;
+}
+.resize-handle.bl { bottom: 0; left: 0; cursor: nesw-resize; }
+.resize-handle.bl::after {
+  content: ''; position: absolute; bottom: 3px; left: 3px;
+  width: 9px; height: 9px;
+  border-left: 2px solid rgba(255,255,255,0.15);
+  border-bottom: 2px solid rgba(255,255,255,0.15);
+  border-radius: 0 0 0 3px;
+}
+.resize-handle.bl::before {
+  content: ''; position: absolute; bottom: 9px; left: 9px;
+  width: 4px; height: 4px;
+  border-left: 1.5px solid rgba(255,255,255,0.08);
+  border-bottom: 1.5px solid rgba(255,255,255,0.08);
+  border-radius: 0 0 0 2px;
+}
+.resize-handle.tr { top: 0; right: 0; cursor: nesw-resize; }
+.resize-handle.tr::after {
+  content: ''; position: absolute; top: 3px; right: 3px;
+  width: 9px; height: 9px;
+  border-right: 2px solid rgba(255,255,255,0.15);
+  border-top: 2px solid rgba(255,255,255,0.15);
+  border-radius: 0 3px 0 0;
+}
+.resize-handle.tr::before {
+  content: ''; position: absolute; top: 9px; right: 9px;
+  width: 4px; height: 4px;
+  border-right: 1.5px solid rgba(255,255,255,0.08);
+  border-top: 1.5px solid rgba(255,255,255,0.08);
+  border-radius: 0 2px 0 0;
+}
+.resize-handle.tl { top: 0; left: 0; cursor: nwse-resize; }
+.resize-handle.tl::after {
+  content: ''; position: absolute; top: 3px; left: 3px;
+  width: 9px; height: 9px;
+  border-left: 2px solid rgba(255,255,255,0.15);
+  border-top: 2px solid rgba(255,255,255,0.15);
+  border-radius: 3px 0 0 0;
+}
+.resize-handle.tl::before {
+  content: ''; position: absolute; top: 9px; left: 9px;
+  width: 4px; height: 4px;
+  border-left: 1.5px solid rgba(255,255,255,0.08);
+  border-top: 1.5px solid rgba(255,255,255,0.08);
+  border-radius: 2px 0 0 0;
+}
+.resize-handle:hover::after { border-color: #3b82f6; }
+.resize-handle:hover::before { border-color: #3b82f6; }
+.search-bar { display: flex; align-items: center; gap: 8px; padding: 10px 12px 8px; }
+.search-wrapper { flex: 1; position: relative; }
+.search-icon {
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  font-size: 13px; color: rgba(255,255,255,0.25); pointer-events: none;
+}
+.search-input {
+  width: 100%; height: 32px; background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px;
+  color: rgba(255, 255, 255, 0.85); font-size: 13px; padding: 0 12px 0 30px;
+  outline: none; font-family: inherit; transition: border-color 0.2s, box-shadow 0.15s;
+}
+.search-input::placeholder { color: rgba(255, 255, 255, 0.25); }
+.search-input:focus { border-color: rgba(59, 130, 246, 0.5); box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.12); }
+.btn-primary {
+  height: 32px; background: #3b82f6; color: #fff; border: none; border-radius: 8px;
+  padding: 0 14px; font-size: 13px; font-weight: 500; cursor: pointer;
+  font-family: inherit; transition: all 0.15s; box-shadow: 0 0 8px rgba(59,130,246,0.15);
+  white-space: nowrap; flex-shrink: 0;
+}
+.btn-primary:hover { background: #60a5fa; }
+.btn-primary:active { transform: scale(0.97); background: #2563eb; }
+
+.tab-body { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.tab-body.hidden { display: none; }
+.table-container { overflow: scroll auto; flex: 1; min-height: 0; position: relative; }
+.table-container::-webkit-scrollbar { width: 8px; height: 8px; }
+.table-container::-webkit-scrollbar-track { background: transparent; }
+.table-container::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 10px; }
+.table-container::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+table { min-width: max-content; width: 100%; border-collapse: collapse; background: transparent; table-layout: fixed; }
+thead th {
+  background: #0f0f1a; color: rgba(255, 255, 255, 0.45);
+  font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px;
+  padding: 8px 12px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  white-space: nowrap; position: sticky; top: 0; z-index: 2;
+}
+tbody td {
+  padding: 8px 12px; font-size: 13px; color: rgba(255,255,255,0.85);
+  border-bottom: 1px solid rgba(255,255,255,0.03); background: transparent;
+  vertical-align: middle; transition: background 0.15s;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+tbody tr:hover td { background: rgba(255,255,255,0.04) !important; }
+tbody tr:last-child td { border-bottom: none; }
+.cell-platform { font-weight: 600; color: #fff !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cell-username { color: rgba(255,255,255,0.92) !important; overflow: hidden; }
+.cell-username .cell-inner { display: flex; align-items: center; gap: 2px; overflow: hidden; max-width: 100%; }
+.username-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+.cell-password { overflow: hidden; min-width: 0; }
+.cell-password .cell-inner { display: flex; align-items: center; gap: 2px; overflow: hidden; max-width: 100%; }
+.password-text { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 12px; color: rgba(255,255,255,0.80); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 30px; max-width: 100px; }
+.cell-note { color: rgba(255,255,255,0.70) !important; }
+.cell-tags { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag { display: inline-block; background: rgba(59,130,246,0.12); color: #93c5fd; padding: 1px 6px; border-radius: 4px; font-size: 11px; margin: 1px 2px 1px 0; }
+.cell-actions { white-space: nowrap; text-align: right; flex-shrink: 0; overflow: visible; text-overflow: clip; }
+.icon-btn { background: transparent; border: none; cursor: pointer; padding: 3px 4px; font-size: 13px; line-height: 1; color: rgba(255,255,255,0.35); transition: all 0.15s; border-radius: 4px; flex-shrink: 0; }
+.icon-btn:hover { background: rgba(255,255,255,0.05); }
+.icon-btn-edit:hover { color: #3b82f6 !important; }
+.icon-btn-delete:hover { color: #f87171 !important; }
+.icon-btn-ocr:hover { color: #60a5fa !important; }
+.icon-btn-attach { font-size: 12px; padding: 3px 3px; }
+.icon-btn-attach:hover { color: #4ade80 !important; }
+.icon-btn-attach.has-files { color: #4ade80; }
+
+/* ===== ATTACHMENT MODAL ===== */
+.attach-file-list { max-height: 240px; overflow-y: auto; margin-bottom: 12px; }
+.attach-file-list::-webkit-scrollbar { width: 4px; }
+.attach-file-list::-webkit-scrollbar-track { background: transparent; }
+.attach-file-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 10px; }
+.attach-file-item {
+  display: flex; align-items: center; gap: 6px; padding: 6px 4px;
+  border-bottom: 1px solid rgba(255,255,255,0.03); font-size: 12px;
+}
+.attach-file-item:last-child { border-bottom: none; }
+.attach-file-icon { font-size: 14px; flex-shrink: 0; }
+.attach-file-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgba(255,255,255,0.8); }
+.attach-file-size { font-size: 10px; color: rgba(255,255,255,0.30); white-space: nowrap; min-width: 40px; text-align: right; }
+.attach-file-actions { display: flex; gap: 2px; flex-shrink: 0; }
+.attach-empty { font-size: 12px; color: rgba(255,255,255,0.30); text-align: center; padding: 20px 0; }
+.theme-white .attach-file-name { color: rgba(0,0,0,0.7); }
+.theme-white .attach-file-size { color: rgba(0,0,0,0.25); }
+.theme-white .attach-empty { color: rgba(0,0,0,0.25); }
+.theme-white .attach-file-item { border-bottom-color: rgba(0,0,0,0.03); }
+.theme-white #ocrResultContent { background: rgba(0,0,0,0.04); border-color: rgba(0,0,0,0.08); color: rgba(0,0,0,0.8); }
+.theme-white #ocrResultFileLabel { color: rgba(0,0,0,0.35) !important; }
+.table-footer { display: flex; align-items: center; padding: 0 12px; height: 28px; flex-shrink: 0; }
+.table-footer span { font-size: 10px; color: rgba(255,255,255,0.20); }
+
+.todo-wrapper { flex: 1; min-height: 0; display: flex; flex-direction: column; min-width: 0; }
+.todo-scroll { flex: 1; overflow: scroll auto; min-height: 0; min-width: 0; }
+.todo-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.todo-scroll::-webkit-scrollbar-track { background: transparent; }
+.todo-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.10); border-radius: 10px; }
+.todo-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.18); }
+
+.todo-list { flex: 1; min-height: 0; }
+.todo-item {
+  display: flex; align-items: center; padding: 8px 12px; gap: 0;
+  transition: background 0.15s; border-bottom: 1px solid rgba(255,255,255,0.03);
+  cursor: default;
+}
+.todo-item:hover { background: rgba(255,255,255,0.03); }
+.todo-item:last-child { border-bottom: none; }
+.todo-item.drag-start { opacity: 0.5; }
+.todo-item.drag-over { border-top: 2px solid #3b82f6; background: rgba(59,130,246,0.08); }
+.todo-item.dragging { cursor: grabbing !important; }
+.todo-toggle { width: 28px; flex-shrink: 0; text-align: center; font-size: 16px; cursor: pointer; user-select: none; transition: transform 0.15s, color 0.15s; }
+.todo-toggle:hover { transform: scale(1.15); }
+.todo-toggle.unchecked { color: rgba(255,255,255,0.35); }
+.todo-toggle.checked { color: #4ade80; }
+
+/* ─── Todo 列（与表头对齐） ─── */
+.todo-item .cell-actions { width: 46px; flex-shrink: 0; text-align: right; }
+.todo-col-title {
+  flex: 1; min-width: 0; font-size: 13px; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; padding: 0 4px;
+  transition: color 0.15s;
+}
+
+.todo-col-title.in-progress { color: #93c5fd; font-style: italic; }
+.todo-toggle.in-progress { filter: none; opacity: 0.85; }
+.todo-col-title.active { font-weight: 500; color: rgba(255,255,255,0.85); }
+.todo-col-title.completed { text-decoration: line-through; color: rgba(255,255,255,0.30) !important; font-weight: 400; }
+.todo-col-desc {
+  width: 130px; flex-shrink: 0; font-size: 11px; color: rgba(255,255,255,0.60);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px;
+}
+.todo-col-priority {
+  width: 50px; flex-shrink: 0; font-size: 11px; text-align: right; padding: 0 4px;
+}
+.todo-col-due {
+  width: 70px; flex-shrink: 0; font-size: 12px; color: rgba(255,255,255,0.70);
+  text-align: right; padding: 0 4px;
+  user-select: none; -webkit-user-select: none;
+}
+.todo-col-due:hover { background: rgba(255,255,255,0.04); border-radius: 3px; }
+.theme-white .todo-col-due:hover { background: rgba(0,0,0,0.03); }
+
+
+
+/* ─── Todo 表头 ─── */
+.todo-header {
+  display: flex; align-items: center; padding: 6px 12px 4px 12px;
+  font-size: 11px; color: rgba(255,255,255,0.30); font-weight: 600;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  text-transform: uppercase; letter-spacing: 0.3px;
+  flex-shrink: 0;
+  background: #0f0f1a;
+}
+.todo-header-toggle { width: 28px; flex-shrink: 0; }
+.todo-header-title { flex: 1; min-width: 0; padding: 0 4px; }
+.todo-header-desc { width: 130px; flex-shrink: 0; text-align: left; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.todo-header-priority { width: 50px; flex-shrink: 0; text-align: right; padding: 0 4px; }
+.todo-header-due { width: 70px; flex-shrink: 0; text-align: right; padding: 0 4px; }
+.todo-header-actions { width: 46px; flex-shrink: 0; }
+
+.theme-white .todo-header { background: #f5f5f5; border-bottom-color: rgba(0,0,0,0.05); color: rgba(0,0,0,0.25); }
+
+.report-content { flex: 1; overflow: scroll auto; min-height: 0; }
+.report-content::-webkit-scrollbar { width: 4px; height: 6px; }
+.report-content::-webkit-scrollbar-track { background: transparent; }
+.report-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 10px; }
+.report-content::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.16); }
+.report-controls { display: flex; align-items: center; gap: 8px; padding: 10px 12px 8px; flex-wrap: wrap; }
+.radio-group { display: flex; gap: 4px; }
+.radio-btn {
+  height: 28px; font-size: 12px; padding: 0 12px; background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.45);
+  border: 1px solid rgba(255,255,255,0.06); border-radius: 6px; cursor: pointer; font-family: inherit; transition: all 0.15s;
+}
+.radio-btn:hover { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.7); }
+.radio-btn.active { background: rgba(59,130,246,0.20); color: #fff; border-color: rgba(59,130,246,0.3); }
+.report-period { font-size: 12px; color: rgba(255,255,255,0.40); padding: 0 12px; margin-bottom: 4px; }
+.report-section-title { font-size: 12px; font-weight: 600; color: var(--r-text-mid); padding: 0 12px; margin: 10px 0 6px; letter-spacing: 0.3px; }
+.theme-white .report-section-title { color: rgba(0,0,0,0.45); }
+#reportContent {
+  --r-text: rgba(255,255,255,0.78);
+  --r-text-mid: rgba(255,255,255,0.55);
+  --r-text-dim: rgba(255,255,255,0.38);
+  --r-text-faint: rgba(255,255,255,0.24);
+  --r-bg: rgba(255,255,255,0.04);
+  --r-border: rgba(255,255,255,0.04);
+}
+.theme-white #reportContent {
+  --r-text: rgba(0,0,0,0.82);
+  --r-text-mid: rgba(0,0,0,0.55);
+  --r-text-dim: rgba(0,0,0,0.40);
+  --r-text-faint: rgba(0,0,0,0.28);
+  --r-bg: rgba(0,0,0,0.03);
+  --r-border: rgba(0,0,0,0.06);
+}
+.theme-white .report-period { color: rgba(0,0,0,0.35); }
+.theme-white .stat-label { color: rgba(0,0,0,0.45) !important; }
+.theme-white .stat-card { background: rgba(0,0,0,0.03); border-color: rgba(0,0,0,0.05); }
+.theme-white .chart-card { background: rgba(0,0,0,0.02); border-color: rgba(0,0,0,0.04); }
+.theme-white .chart-title { color: rgba(0,0,0,0.45) !important; }
+.theme-white .bar-label { color: rgba(0,0,0,0.35) !important; }
+.theme-white .detail-table th { color: rgba(0,0,0,0.40) !important; border-bottom-color: rgba(0,0,0,0.06); }
+.theme-white .detail-table td { color: rgba(0,0,0,0.75) !important; border-bottom-color: rgba(0,0,0,0.03); }
+.theme-white .detail-title { color: rgba(0,0,0,0.45) !important; }
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 0 12px; margin-bottom: 8px; }
+.stat-card { background: rgba(255,255,255,0.04); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.05); border-radius: 10px; padding: 10px 6px; text-align: center; transition: transform 0.15s, box-shadow 0.15s; }
+.stat-card:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+.stat-label { font-size: 11px; color: rgba(255,255,255,0.40); margin-bottom: 4px; }
+.stat-value { font-size: 20px; font-weight: 700; }
+.stat-value.total { color: #93c5fd; }
+.stat-value.done { color: #4ade80; }
+.stat-value.pending { color: #f87171; }
+.stat-value.rate { color: #facc15; }
+.chunk-loader { text-align: center; padding: 8px; font-size: 12px; color: rgba(255,255,255,0.25); }
+.theme-white .chunk-loader { color: rgba(0,0,0,0.30) !important; }
+.charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 12px; margin-bottom: 8px; }
+.chart-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.04); border-radius: 8px; padding: 8px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.chart-title { font-size: 11px; color: rgba(255,255,255,0.40); margin-bottom: 6px; }
+.bar-group { display: flex; gap: 16px; align-items: flex-end; height: 75px; padding-top: 10px; }
+.bar-col { text-align: center; }
+.bar { width: 24px; border-radius: 4px 4px 0 0; transition: height 0.3s; }
+.bar-done { background: #4ade80; }
+.bar-pending { background: #f87171; }
+.bar-label { font-size: 10px; color: rgba(255,255,255,0.3); margin-top: 4px; }
+.detail-section { padding: 0 12px; margin-bottom: 8px; }
+.detail-title { font-size: 11px; color: rgba(255,255,255,0.40); margin-bottom: 6px; }
+.detail-table { width: 100%; border-collapse: collapse; }
+.detail-table th { font-size: 10px; color: rgba(255,255,255,0.35); padding: 4px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.04); font-weight: 500; }
+.detail-table td { font-size: 12px; padding: 4px 8px; color: rgba(255,255,255,0.75); border-bottom: 1px solid rgba(255,255,255,0.02); }
+.detail-table tr:last-child td { border-bottom: none; }
+.export-group { display: flex; justify-content: center; gap: 6px; padding: 6px 12px 10px; flex-wrap: wrap; }
+.btn-export { height: 28px; font-size: 11px; padding: 0 8px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06); border-radius: 6px; color: rgba(255,255,255,0.55); cursor: pointer; font-family: inherit; transition: all 0.15s; white-space: nowrap; }
+.btn-export:hover { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.80); }
+.btn-export:active { transform: scale(0.97); }
+@keyframes progressFlow {
+  from { background-position: 0 0; }
+  to   { background-position: 60px 0; }
+}
+.progress-fill {
+  position: relative;
+}
+.progress-fill.running {
+  width: 100% !important;
+  background: repeating-linear-gradient(
+    90deg,
+    #3b82f6 0px,
+    #60a5fa 15px,
+    #93c5fd 30px,
+    #60a5fa 45px,
+    #3b82f6 60px
+  ) !important;
+  background-size: 60px 100% !important;
+  animation: progressFlow 0.6s linear infinite;
+  transition: none !important;
+}
+.progress-fill.running::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(90deg,
+    transparent 0%, rgba(255,255,255,0.20) 50%, transparent 100%
+  );
+  background-size: 30px 100%;
+  animation: progressFlow 0.5s linear infinite;
+}
+.progress-bar {
+  position: relative;
+  overflow: hidden;
+}
+.progress-status {
+  font-size: 10px;
+  color: rgba(255,255,255,0.35);
+  margin: 2px 12px 0;
+  text-align: center;
+  min-height: 14px;
+  transition: opacity 0.3s;
+}
+.theme-white .progress-status { color: rgba(0,0,0,0.35) !important; }
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; padding: 48px 12px; text-align: center; }
+.empty-icon { font-size: 36px; margin-bottom: 12px; opacity: 0.4; }
+.empty-title { font-size: 14px; color: rgba(255,255,255,0.40); margin-bottom: 4px; }
+.empty-desc { font-size: 12px; color: rgba(255,255,255,0.25); }
+.status-bar { height: 26px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; border-top: 1px solid rgba(255,255,255,0.04); flex-shrink: 0; }
+.status-text { font-size: 10px; color: rgba(255,255,255,0.20); }
+.status-actions { display: flex; gap: 2px; align-items: center; }
+.status-btn {
+  display: flex; align-items: center; gap: 3px; height: 20px; padding: 0 6px;
+  border: none; border-radius: 4px; background: transparent;
+  color: rgba(255,255,255,0.30); font-size: 10px; font-family: inherit;
+  cursor: pointer; transition: all 0.15s; white-space: nowrap;
+}
+.status-btn:hover { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.65); }
+.status-btn:active { background: rgba(255,255,255,0.10); transform: scale(0.96); }
+.status-btn .icon { font-size: 11px; }
+.status-btn .label { font-size: 10px; }
+
+.toast {
+  position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(10px);
+  background: rgba(30,30,45,0.92); backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.08); border-radius: 8px;
+  padding: 7px 16px; font-size: 12px; color: rgba(255,255,255,0.85);
+  opacity: 0; transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none; z-index: 100; white-space: nowrap;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+
+/* ===== KNOWLEDGE BASE ===== */
+.knowledge-layout { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+.knowledge-tree { width: 200px; min-width: 200px; border-right: 1px solid rgba(255,255,255,0.04); display: flex; flex-direction: column; overflow: hidden; }
+.knowledge-tree-header { font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.30); padding: 8px 10px; letter-spacing: 0.5px; border-bottom: 1px solid rgba(255,255,255,0.03); flex-shrink: 0; }
+.knowledge-tree-items { flex: 1; overflow-y: auto; padding: 4px 0; }
+.knowledge-tree-item { padding: 5px 10px; font-size: 12px; color: rgba(255,255,255,0.55); cursor: pointer; display: flex; align-items: center; gap: 5px; transition: all 0.15s; border-left: 2px solid transparent; }
+.knowledge-tree-item:hover { background: rgba(255,255,255,0.03); color: rgba(255,255,255,0.8); }
+.knowledge-tree-item.active { background: rgba(59,130,246,0.10); color: #60a5fa; border-left-color: #3b82f6; }
+.knowledge-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.knowledge-editor { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.knowledge-editor-toolbar { display: flex; align-items: center; padding: 6px 12px; gap: 6px; border-bottom: 1px solid rgba(255,255,255,0.04); flex-shrink: 0; }
+.knowledge-editor-title { font-size: 12px; color: rgba(255,255,255,0.35); }
+.knowledge-editor-title-input { margin: 8px 12px 0; padding: 6px 10px; font-size: 16px; font-weight: 600; background: transparent; border: none; border-bottom: 1px solid rgba(255,255,255,0.06); color: rgba(255,255,255,0.85); outline: none; font-family: inherit; }
+.knowledge-editor-body { flex: 1; display: flex; min-height: 0; }
+.knowledge-editor-textarea { flex: 1; padding: 12px; font-size: 13px; line-height: 1.6; background: transparent; border: none; color: rgba(255,255,255,0.75); resize: none; outline: none; font-family: monospace; min-width: 0; }
+.knowledge-editor-preview { flex: 1; padding: 12px; overflow-y: auto; font-size: 13px; line-height: 1.6; border-left: 1px solid rgba(255,255,255,0.04); color: rgba(255,255,255,0.7); }
+.knowledge-editor-preview h1 { font-size: 20px; margin: 8px 0 4px; color: rgba(255,255,255,0.9); }
+.knowledge-editor-preview h2 { font-size: 17px; margin: 6px 0 3px; color: rgba(255,255,255,0.85); }
+.knowledge-editor-preview h3 { font-size: 15px; margin: 5px 0 2px; color: rgba(255,255,255,0.8); }
+.knowledge-editor-preview code { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.06); border-radius: 3px; padding: 1px 4px; font-size: 12px; color: #93c5fd; }
+.knowledge-editor-preview pre { background: rgba(0,0,0,0.2); border-radius: 6px; padding: 10px; margin: 6px 0; overflow-x: auto; }
+.knowledge-editor-preview pre code { background: transparent; border: none; padding: 0; }
+.knowledge-editor-preview ul, .knowledge-editor-preview ol { padding-left: 20px; margin: 4px 0; }
+.knowledge-editor-preview blockquote { border-left: 3px solid #3b82f6; padding: 4px 10px; margin: 6px 0; background: rgba(59,130,246,0.04); border-radius: 0 4px 4px 0; }
+.knowledge-editor-preview strong { color: rgba(255,255,255,0.9); }
+.knowledge-editor-preview a { color: #60a5fa; }
+.knowledge-editor-preview hr { border: none; border-top: 1px solid rgba(255,255,255,0.06); margin: 8px 0; }
+.theme-white .knowledge-tree { border-right-color: rgba(0,0,0,0.04); }
+.theme-white .knowledge-tree-header { color: rgba(0,0,0,0.25); border-bottom-color: rgba(0,0,0,0.03); }
+.theme-white .knowledge-tree-item { color: rgba(0,0,0,0.45); }
+.theme-white .knowledge-tree-item:hover { background: rgba(0,0,0,0.03); color: rgba(0,0,0,0.7); }
+.theme-white .knowledge-tree-item.active { background: rgba(59,130,246,0.08); color: #2563eb; }
+.theme-white .knowledge-editor-toolbar { border-bottom-color: rgba(0,0,0,0.04); }
+.theme-white .knowledge-editor-title-input { color: rgba(0,0,0,0.85); border-bottom-color: rgba(0,0,0,0.06); }
+.theme-white .knowledge-editor-textarea { color: rgba(0,0,0,0.7); }
+.theme-white .knowledge-editor-preview { color: rgba(0,0,0,0.65); border-left-color: rgba(0,0,0,0.04); }
+.theme-white .knowledge-editor-preview h1 { color: rgba(0,0,0,0.9); }
+.theme-white .knowledge-editor-preview h2 { color: rgba(0,0,0,0.85); }
+.theme-white .knowledge-editor-preview h3 { color: rgba(0,0,0,0.8); }
+.theme-white .knowledge-editor-preview code { color: #2563eb; }
+.theme-white .knowledge-editor-preview strong { color: rgba(0,0,0,0.9); }
+.theme-white .knowledge-editor-preview a { color: #2563eb; }
+.theme-white .knowledge-editor-preview blockquote { border-left-color: #2563eb; }
+.btn-secondary { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); color: rgba(255,255,255,0.65); padding: 5px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-family: inherit; transition: all 0.15s; white-space: nowrap; }
+.btn-secondary:hover { background: rgba(255,255,255,0.10); color: rgba(255,255,255,0.85); }
+.theme-white .btn-secondary { background: rgba(0,0,0,0.05); border-color: rgba(0,0,0,0.08); color: rgba(0,0,0,0.50); }
+.theme-white .btn-secondary:hover { background: rgba(0,0,0,0.08); color: rgba(0,0,0,0.7); }
+
+/* Knowledge editor maximized */
+.knowledge-maximized .header,
+.knowledge-maximized .status-bar,
+.knowledge-maximized .resize-handle { display: none !important; }
+.knowledge-maximized .content-card { margin: 0 !important; border-radius: 0 !important; border: none !important; }
+.knowledge-maximized .drag-bar { display: none !important; }
+.knowledge-maximized .knowledge-tree { display: none !important; }
+.knowledge-maximized .knowledge-main { width: 100% !important; }
+.knowledge-maximized .table-footer { display: none !important; }
+.knowledge-maximized .knowledge-editor-body { flex: 1; }
+.knowledge-maximized .search-bar { display: none !important; }
+
+.modal-overlay {
+  display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.45); z-index: 50;
+  align-items: center; justify-content: center; border-radius: 10px;
+}
+.modal-overlay.show { display: flex; }
+.modal-box {
+  background: rgba(22,22,35,0.94); backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.08); border-radius: 12px;
+  width: 320px; max-height: 80%; overflow-y: auto;
+  padding: 20px; box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+  animation: modalIn 0.15s ease-out;
+  color: rgba(255,255,255,0.85);
+}
+.theme-white .modal-box { color: rgba(0,0,0,0.8); }
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.95) translateY(-4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.modal-title { font-size: 15px; font-weight: 600; color: rgba(255,255,255,0.85); margin-bottom: 16px; }
+.modal-field { margin-bottom: 12px; }
+.modal-label { display: block; font-size: 11px; color: rgba(255,255,255,0.40); margin-bottom: 4px; }
+.modal-input { width: 100%; height: 34px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; color: rgba(255,255,255,0.85); font-size: 13px; padding: 0 10px; outline: none; font-family: inherit; transition: border-color 0.2s; }
+.modal-input:focus { border-color: rgba(59,130,246,0.4); }
+.modal-textarea { width: 100%; min-height: 60px; resize: vertical; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; color: rgba(255,255,255,0.85); font-size: 13px; padding: 8px 10px; outline: none; font-family: inherit; transition: border-color 0.2s; }
+.modal-textarea:focus { border-color: rgba(59,130,246,0.4); }
+.modal-select { width: 100%; height: 34px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; color: rgba(255,255,255,0.85); font-size: 13px; padding: 0 10px; outline: none; font-family: inherit; cursor: pointer; }
+.modal-select option { background: #1a1a2e; color: #fff; }
+.modal-date-wrap { display: flex; gap: 6px; align-items: center; }
+.modal-date-btn {
+  width: 32px; height: 32px; flex-shrink: 0;
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 6px; cursor: pointer; font-size: 16px; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s;
+}
+.modal-date-btn:hover { background: rgba(59,130,246,0.25); }
+.theme-white .modal-date-btn { background: rgba(0,0,0,0.05); border-color: rgba(0,0,0,0.1); }
+.theme-white .modal-date-btn:hover { background: rgba(59,130,246,0.15); }
+
+/* ─── 弹窗日历选择器 ─── */
+.modal-cal-popup {
+  position: fixed; z-index: 99999;
+  background: #1e1e2e; border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 10px; padding: 12px 14px; width: 250px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  user-select: none;
+}
+.modal-cal-popup .mc-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.modal-cal-popup .mc-nav { background: transparent; border: none; color: rgba(255,255,255,0.6); font-size: 16px; cursor: pointer; padding: 2px 6px; border-radius: 4px; }
+.modal-cal-popup .mc-nav:hover { background: rgba(255,255,255,0.08); color: #fff; }
+.modal-cal-popup .mc-title { font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.85); }
+.modal-cal-popup .mc-weekdays { display: grid; grid-template-columns: repeat(7,1fr); text-align: center; font-size: 11px; color: rgba(255,255,255,0.35); margin-bottom: 4px; }
+.modal-cal-popup .mc-weekdays span { padding: 4px 0; }
+.modal-cal-popup .mc-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 2px; }
+.modal-cal-popup .mc-day {
+  aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; color: rgba(255,255,255,0.75);
+  background: transparent; border: none; border-radius: 6px; cursor: pointer;
+}
+.modal-cal-popup .mc-day:hover { background: rgba(59,130,246,0.2); color: #fff; }
+.modal-cal-popup .mc-day.mc-today { border: 1px solid rgba(59,130,246,0.4); }
+.modal-cal-popup .mc-day.mc-sel { background: #3b82f6; color: #fff; font-weight: 600; }
+.modal-cal-popup .mc-day.mc-disabled { color: rgba(255,255,255,0.2); cursor: default; ; }
+.modal-cal-popup .mc-day.mc-disabled:hover { background: transparent; color: rgba(255,255,255,0.2); }
+.modal-cal-popup .mc-day.mc-other { color: rgba(255,255,255,0.2); }
+.modal-cal-popup .mc-footer { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06); }
+.modal-cal-popup .mc-footer button { background: transparent; border: none; font-size: 12px; cursor: pointer; padding: 4px 8px; border-radius: 4px; color: rgba(255,255,255,0.5); transition: all 0.12s; }
+.modal-cal-popup .mc-footer button:hover { color: #fff; background: rgba(255,255,255,0.06); }
+.modal-cal-popup .mc-footer .mc-clear:hover { color: #f87171; }
+.theme-white .modal-cal-popup { background: #fff; border-color: rgba(0,0,0,0.12); box-shadow: 0 8px 32px rgba(0,0,0,0.15); }
+.theme-white .modal-cal-popup .mc-nav { color: rgba(0,0,0,0.5); }
+.theme-white .modal-cal-popup .mc-nav:hover { background: rgba(0,0,0,0.06); color: #000; }
+.theme-white .modal-cal-popup .mc-title { color: rgba(0,0,0,0.8); }
+.theme-white .modal-cal-popup .mc-weekdays { color: rgba(0,0,0,0.3); }
+.theme-white .modal-cal-popup .mc-day { color: rgba(0,0,0,0.7); }
+.theme-white .modal-cal-popup .mc-day:hover { background: rgba(59,130,246,0.1); color: #000; }
+.theme-white .modal-cal-popup .mc-day.mc-today { border-color: rgba(59,130,246,0.3); }
+.theme-white .modal-cal-popup .mc-day.mc-sel { background: #3b82f6; color: #fff; }
+.theme-white .modal-cal-popup .mc-day.mc-other { color: rgba(0,0,0,0.2); }
+.theme-white .modal-cal-popup .mc-footer { border-top-color: rgba(0,0,0,0.06); }
+.theme-white .modal-cal-popup .mc-footer button { color: rgba(0,0,0,0.4); }
+.theme-white .modal-cal-popup .mc-footer button:hover { color: #000; background: rgba(0,0,0,0.04); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.modal-btn { height: 32px; padding: 0 16px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; transition: all 0.15s; border: none; }
+.modal-btn-cancel { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.6); }
+.modal-btn-cancel:hover { background: rgba(255,255,255,0.1); }
+.modal-btn-confirm { background: #3b82f6; color: #fff; }
+.modal-btn-confirm:hover { background: #60a5fa; }
+
+.popconfirm-overlay {
+  display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.35); z-index: 60;
+  align-items: center; justify-content: center; border-radius: 10px;
+}
+.popconfirm-overlay.show { display: flex; }
+.popconfirm-box { background: rgba(22,22,35,0.94); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 16px 20px; text-align: center; min-width: 180px; animation: modalIn 0.12s ease-out; }
+.popconfirm-text { font-size: 13px; color: rgba(255,255,255,0.75); margin-bottom: 12px; }
+.popconfirm-actions { display: flex; justify-content: center; gap: 8px; }
+.pop-btn { height: 28px; padding: 0 14px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; font-family: inherit; border: none; transition: all 0.15s; }
+.pop-btn-cancel { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.5); }
+.pop-btn-cancel:hover { background: rgba(255,255,255,0.1); }
+.pop-btn-confirm { background: #ef4444; color: #fff; }
+.pop-btn-confirm:hover { background: #f87171; }
+
+/* ===== HELP MODAL ===== */
+.help-overlay {
+  display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.45); z-index: 100;
+  align-items: center; justify-content: center; border-radius: 10px;
+}
+.help-overlay.show { display: flex; }
+.help-modal {
+  width: 92%; height: 88%;
+  background: rgba(18,18,28,0.96);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  display: flex; flex-direction: column;
+  animation: modalIn 0.15s ease-out;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+}
+.help-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 18px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  flex-shrink: 0;
+}
+.help-title { font-size: 15px; font-weight: 600; color: rgba(255,255,255,0.85); display: flex; align-items: center; gap: 6px; }
+.help-close {
+  width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+  background: transparent; border: none; border-radius: 6px;
+  color: rgba(255,255,255,0.40); cursor: pointer; font-size: 14px;
+  transition: all 0.15s; font-family: inherit;
+}
+.help-close:hover { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.8); }
+.help-body {
+  flex: 1; overflow: auto; padding: 16px 20px 20px;
+  color: rgba(255,255,255,0.75); font-size: 13px; line-height: 1.7;
+}
+.help-body::-webkit-scrollbar { width: 4px; }
+.help-body::-webkit-scrollbar-track { background: transparent; }
+.help-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 10px; }
+.help-section { margin-bottom: 18px; }
+.help-section h2 { font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.85); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.help-section p { margin: 6px 0; color: rgba(255,255,255,0.65); }
+.help-section ul { padding-left: 16px; margin: 4px 0; }
+.help-section li { margin-bottom: 2px; color: rgba(255,255,255,0.60); }
+.help-section code { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.06); border-radius: 4px; padding: 1px 5px; font-size: 12px; color: #93c5fd; font-family: 'SF Mono','Fira Code',monospace; }
+.help-section strong { color: rgba(255,255,255,0.85); }
+.help-table { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 12px; }
+.help-table th { font-size: 11px; color: rgba(255,255,255,0.40); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; padding: 5px 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); background: rgba(255,255,255,0.02); }
+.help-table td { padding: 5px 8px; border-bottom: 1px solid rgba(255,255,255,0.03); color: rgba(255,255,255,0.60); }
+.help-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 12px 14px; margin: 8px 0; }
+.help-card-title { font-size: 11px; color: rgba(255,255,255,0.40); margin-bottom: 6px; }
+.help-info { background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.12); border-radius: 8px; padding: 8px 12px; font-size: 12px; color: #93c5fd; margin: 8px 0; }
+.help-warn { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.15); border-radius: 8px; padding: 8px 12px; font-size: 12px; color: #fca5a5; margin: 8px 0; }
+.help-footer { font-size: 11px; color: rgba(255,255,255,0.20); text-align: center; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.04); margin-top: 8px; }
+.theme-white .help-modal { background: rgba(245,245,248,0.98); border-color: rgba(0,0,0,0.06); }
+.theme-white .help-title { color: rgba(0,0,0,0.8); }
+.theme-white .help-close { color: rgba(0,0,0,0.35); }
+.theme-white .help-close:hover { background: rgba(0,0,0,0.05); color: rgba(0,0,0,0.7); }
+.theme-white .help-body { color: rgba(0,0,0,0.70); }
+.theme-white .help-section h2 { color: rgba(0,0,0,0.85); }
+.theme-white .help-section p { color: rgba(0,0,0,0.60); }
+.theme-white .help-section li { color: rgba(0,0,0,0.55); }
+.theme-white .help-section strong { color: rgba(0,0,0,0.85); }
+.theme-white .help-table td { color: rgba(0,0,0,0.55); }
+.theme-white .help-card { background: rgba(0,0,0,0.02); border-color: rgba(0,0,0,0.04); }
+.theme-white .help-card-title { color: rgba(0,0,0,0.35); }
+.theme-white .help-footer { color: rgba(0,0,0,0.20); }
+.theme-white .help-body::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.08); }
+
+/* ===== STARTUP SPLASH ===== */
+#startupSplash {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 9999;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  background: #0f0f1a;
+  opacity: 1;
+  transition: opacity 0.5s ease, visibility 0.5s ease;
+  pointer-events: none;
+}
+#startupSplash.fade-out {
+  opacity: 0;
+  visibility: hidden;
+}
+.splash-logo {
+  font-size: 48px; margin-bottom: 12px;
+  animation: splashPulse 1.2s ease-in-out infinite;
+}
+.splash-title {
+  font-size: 20px; font-weight: 700;
+  color: rgba(255,255,255,0.85);
+  letter-spacing: 0.5px;
+}
+.splash-sub {
+  font-size: 12px; color: rgba(255,255,255,0.25);
+  margin-top: 6px;
+}
+@keyframes splashPulse {
+  0%, 100% { transform: scale(1); opacity: 0.7; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+.theme-white #startupSplash { background: #f5f5f5; }
+.theme-white .splash-title { color: rgba(0,0,0,0.8); }
+.theme-white .splash-sub { color: rgba(0,0,0,0.20); }
+
+/* ===== LOGIN SCREEN (REMOTE MODE) ===== */
+#loginScreen {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 9998;
+  display: none; flex-direction: column;
+  align-items: center; justify-content: center;
+  background: #0f0f1a;
+}
+#loginScreen.show { display: flex; }
+.login-box {
+  background: rgba(22,22,35,0.94); backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.08); border-radius: 12px;
+  width: 300px; padding: 28px 24px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+}
+.login-title { font-size: 18px; font-weight: 700; color: #fff; text-align: center; margin-bottom: 4px; }
+.login-sub { font-size: 12px; color: rgba(255,255,255,0.30); text-align: center; margin-bottom: 20px; }
+.login-field { margin-bottom: 12px; }
+.login-field label { display: block; font-size: 11px; color: rgba(255,255,255,0.40); margin-bottom: 4px; }
+.login-field input {
+  width: 100%; height: 36px;
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 6px; color: rgba(255,255,255,0.85); font-size: 13px;
+  padding: 0 10px; outline: none; font-family: inherit;
+}
+.login-field input:focus { border-color: rgba(59,130,246,0.4); }
+.login-btn {
+  width: 100%; height: 36px; margin-top: 4px;
+  background: #3b82f6; color: #fff; border: none; border-radius: 6px;
+  font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit;
+  transition: background 0.15s;
+}
+.login-btn:hover { background: #60a5fa; }
+.login-btn:active { transform: scale(0.97); }
+.login-switch { font-size: 12px; color: rgba(255,255,255,0.35); text-align: center; margin-top: 12px; cursor: pointer; }
+.login-switch:hover { color: #93c5fd; }
+.login-error { font-size: 12px; color: #f87171; text-align: center; margin-top: 8px; display: none; }
+.login-error.show { display: block; }
+.login-server-url { font-size: 10px; color: rgba(255,255,255,0.15); text-align: center; margin-top: 12px; }
+.theme-white #loginScreen { background: #f5f5f5; }
+.theme-white .login-box { background: rgba(250,250,252,0.96); border-color: rgba(0,0,0,0.08); }
+.theme-white .login-title { color: rgba(0,0,0,0.8); }
+.theme-white .login-sub { color: rgba(0,0,0,0.25); }
+.theme-white .login-field label { color: rgba(0,0,0,0.35); }
+.theme-white .login-field input { background: rgba(0,0,0,0.04); border-color: rgba(0,0,0,0.08); color: rgba(0,0,0,0.8); }
+.theme-white .login-switch { color: rgba(0,0,0,0.30); }
+.login-remember { display:flex; align-items:center; gap:6px; margin:2px 0 8px; font-size:12px; color:rgba(255,255,255,0.5); }
+.theme-white .login-remember { color:rgba(0,0,0,0.35); }
+</style>
+</head>
+<body>
+<div id="startupSplash">
+  <div class="splash-logo">📌</div>
+  <div class="splash-title">DeskNotes</div>
+  <div class="splash-sub" id="splashStatus">加载中...</div>
+</div>
+
+<!-- ===== LOGIN SCREEN (for --server mode) ===== -->
+<div id="loginScreen" style="display:none">
+  <div class="login-box">
+    <div class="login-title">📌 DeskNotes</div>
+    <div class="login-sub" id="loginMode">云端模式</div>
+    <div class="login-field">
+      <label>用户名</label>
+      <input id="loginUsername" placeholder="输入用户名" autocomplete="off">
+    </div>
+    <div class="login-field">
+      <label>密码</label>
+      <input id="loginPassword" type="password" placeholder="输入密码" autocomplete="off">
+    </div>
+    <div class="login-field" id="captchaField" style="display:none;flex-direction:row;align-items:center;gap:8px">
+      <label style="white-space:nowrap;margin:0">验证码</label>
+      <input id="loginCaptcha" placeholder="输入验证码" autocomplete="off" style="flex:1;min-width:0;height:32px">
+      <img id="captchaImg" style="border-radius:6px;cursor:pointer;height:36px;width:auto;flex-shrink:0" onclick="refreshCaptcha()" title="点击刷新验证码">
+    </div>
+    <div class="login-remember">
+      <input type="checkbox" id="loginRemember" checked style="accent-color:#3b82f6">
+      <label for="loginRemember" style="cursor:pointer">记住密码</label>
+    </div>
+    <button class="login-btn" id="loginBtn" onclick="doLogin()">登录</button>
+    <div class="login-switch" id="loginSwitch" onclick="toggleLoginMode()">没有账号？点此注册</div>
+    <div class="login-error" id="loginError"></div>
+    <div class="login-server-url" id="loginServerUrl"></div>
+  </div>
+</div>
+
+<div class="main-window" id="mainWindow">
+
+  <!-- Drag bar -->
+  <div class="drag-bar" id="dragBar">
+    <div class="drag-title"><span>📌</span> DeskNotes</div>
+    <div class="drag-actions">
+      <div class="color-palette" id="themePalette">
+        <button class="color-swatch active" style="background:#0f0f1a" onclick="setTheme('dark',this)" title="黑色主题">🌙</button>
+        <button class="color-swatch" style="background:#f5f5f5" onclick="setTheme('light',this)" title="白色主题">☀️</button>
+      </div>
+      <button class="pin-btn" id="pinBtn" onclick="togglePin()" title="窗口置顶">📌</button>
+      <button class="pin-btn" id="lockBtn" onclick="toggleLock()" title="固定位置" style="margin-right:4px;">🔓</button>
+      <button class="drag-btn help-btn" onclick="openHelp()" title="帮助">?</button>
+      <button class="drag-btn minimize" onclick="minimizeWithAnimation()" title="最小化">─</button>
+      <button class="drag-btn close" onclick="showCloseDialog()" title="关闭">✕</button>
+    </div>
+  </div>
+
+  <!-- Header / Tabs -->
+  <div class="header">
+    <div class="tab-group" id="tabGroup" role="tablist">
+      <button class="tab active" data-tab="account" onclick="switchTab('account')" role="tab" aria-selected="true">
+        <span class="tab-icon">🔑</span> 账号
+      </button>
+      <button class="tab" data-tab="todo" onclick="switchTab('todo')" role="tab" aria-selected="false">
+        <span class="tab-icon">✅</span> 待办
+      </button>
+      <button class="tab" data-tab="report" onclick="switchTab('report')" role="tab" aria-selected="false">
+        <span class="tab-icon">📊</span> 报表
+      </button>
+      <button class="tab" data-tab="knowledge" onclick="switchTab('knowledge')" role="tab" aria-selected="false">
+        <span class="tab-icon">📚</span> 知识库
+      </button>
+      <div class="tab-indicator" id="tabIndicator"></div>
+    </div>
+  </div>
+
+  <!-- Content card -->
+  <div class="content-card">
+    <div class="toast" id="toast"></div>
+
+    <!-- TAB: ACCOUNTS -->
+    <div class="tab-body" id="tabAccount">
+      <div class="search-bar">
+        <div class="search-wrapper">
+          <span class="search-icon">🔍</span>
+          <input class="search-input" id="accountSearch" placeholder="搜索平台、用户名、备注..." oninput="debounceSearch('account')">
+        </div>
+        <button class="btn-primary" onclick="openAccountModal()">+ 新建</button>
+      </div>
+      <div class="empty-state" id="accountEmpty">
+        <div class="empty-icon">🔑</div>
+        <div class="empty-title">还没有账号</div>
+        <div class="empty-desc">点击右上角「+ 新建」添加第一个账号</div>
+      </div>
+      <div class="table-container" id="accountTableContainer" style="display:none;">
+        <table>
+          <thead><tr><th style="width:16%;min-width:70px">平台</th><th style="width:20%;min-width:80px">用户名</th><th style="width:20%;min-width:80px">密码</th><th style="width:18%;min-width:70px">备注</th><th style="width:14%;min-width:60px">标签</th><th style="width:12%;min-width:85px">操作</th></tr></thead>
+          <tbody id="accountBody"></tbody>
+        </table>
+      </div>
+      <div id="acctProgressArea" style="display:none;flex-shrink:0">
+        <div id="acctProgressBar" style="margin:4px 12px;height:3px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden">
+          <div id="acctProgressFill" class="progress-fill" style="height:100%;width:0%;background:linear-gradient(90deg,#3b82f6,#60a5fa);border-radius:2px;transition:width 0.3s"></div>
+        </div>
+        <div id="acctLoadStatus" class="progress-status" style="margin:1px 12px 0"></div>
+      </div>
+      <div class="table-footer"><span id="accountFooter">共 0 条记录</span></div>
+    </div>
+
+    <!-- TAB: TODOS -->
+    <div class="tab-body hidden" id="tabTodo">
+      <div class="search-bar">
+        <div class="search-wrapper">
+          <span class="search-icon">🔍</span>
+          <input class="search-input" id="todoSearch" placeholder="搜索待办..." oninput="debounceSearch('todo')">
+        </div>
+        <button class="btn-primary" onclick="openTodoModal()">+ 新建</button>
+      </div>
+      <div class="empty-state" id="todoEmpty">
+        <div class="empty-icon">✅</div>
+        <div class="empty-title">还没有待办</div>
+        <div class="empty-desc">点击右上角「+ 新建」添加第一个待办</div>
+      </div>
+      <div class="todo-wrapper" id="todoWrapper" style="display:none;">
+        <div class="todo-header" id="todoHeader">
+          <span class="todo-header-toggle"></span>
+          <span class="todo-header-title">标题</span>
+          <span class="todo-header-desc">描述</span>
+          <span class="todo-header-priority">优先级</span>
+          <span class="todo-header-due">截止日期</span>
+          <span class="todo-header-actions"></span>
+        </div>
+        <div class="todo-scroll" id="todoScroll">
+          <div class="todo-list" id="todoList"></div>
+        </div>
+      </div>
+      <div id="todoProgressArea" style="display:none;flex-shrink:0">
+        <div id="todoProgressBar" style="margin:4px 12px;height:3px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden">
+          <div id="todoProgressFill" class="progress-fill" style="height:100%;width:0%;background:linear-gradient(90deg,#3b82f6,#60a5fa);border-radius:2px;transition:width 0.3s"></div>
+        </div>
+        <div id="todoLoadStatus" class="progress-status" style="margin:1px 12px 0"></div>
+      </div>
+      <div class="table-footer"><span id="todoFooter">共 0 项</span></div>
+    </div>
+
+    <!-- TAB: REPORT -->
+    <div class="tab-body hidden" id="tabReport">
+      <div class="report-controls">
+        <div class="radio-group" id="reportRadioGroup">
+          <button class="radio-btn" onclick="selectReportType('daily',this)">📅 日报</button>
+          <button class="radio-btn active" onclick="selectReportType('weekly',this)">📆 周报</button>
+          <button class="radio-btn" onclick="selectReportType('monthly',this)">📅 月报</button>
+          <button class="radio-btn" onclick="selectCustomRange()" id="customRangeBtn">📅 自定义</button>
+        </div>
+        <div id="customDateInputs" style="display:none;gap:4px;align-items:center;flex-wrap:wrap">
+          <input type="date" class="modal-input" id="customStartDate" style="width:120px;height:28px;font-size:11px" onchange="onCustomDateChange()">
+          <span style="font-size:11px;color:rgba(255,255,255,0.3)">~</span>
+          <input type="date" class="modal-input" id="customEndDate" style="width:120px;height:28px;font-size:11px" onchange="onCustomDateChange()">
+        </div>
+        <button class="btn-primary" onclick="generateReport()" style="display:none">生成报表</button>
+        <span id="reportStatus" style="margin-left:8px;font-size:12px;color:rgba(255,255,255,0.35);"></span>
+      </div>
+      <div class="empty-state" id="reportEmpty">
+        <div class="empty-icon">📊</div>
+        <div class="empty-title">暂无报表</div>
+        <div class="empty-desc">点击「生成报表」查看统计数据</div>
+      </div>
+      <div class="report-content" id="reportContent" style="display:none;"></div>
+    </div>
+
+    <!-- TAB: KNOWLEDGE BASE -->
+    <div class="tab-body hidden" id="tabKnowledge">
+      <div class="search-bar">
+        <div class="search-wrapper">
+          <span class="search-icon">🔍</span>
+          <input class="search-input" id="knowledgeSearch" placeholder="搜索文档..." oninput="debounceSearch('knowledge')">
+        </div>
+        <button class="btn-primary" onclick="openKnowledgeModal()">+ 新建文档</button>
+        <button class="btn-secondary" onclick="openKnowledgeFolderModal()" style="margin-left:4px">📁 新建文件夹</button>
+        <button class="btn-secondary" id="knowledgeBackBtn" onclick="backToKnowledgeRoot()" style="margin-left:4px;display:none">← 返回根目录</button>
+        <button class="btn-secondary" onclick="importKnowledgeFile()" style="margin-left:4px" title="导入 TXT/DOCX/XLSX/PPTX">📥 导入</button>
+      </div>
+      <div class="knowledge-layout">
+        <div class="knowledge-tree" id="knowledgeTree">
+          <div class="knowledge-tree-header">📂 目录</div>
+          <div class="knowledge-tree-items" id="knowledgeTreeItems"></div>
+        </div>
+        <div class="knowledge-main">
+          <div class="empty-state" id="knowledgeEmpty">
+            <div class="empty-icon">📚</div>
+            <div class="empty-title">还没有文档</div>
+            <div class="empty-desc">选择文件夹后创建文档，或直接点击「+ 新建文档」</div>
+          </div>
+          <div class="table-container" id="knowledgeTableContainer" style="display:none;">
+            <table>
+              <thead><tr><th style="width:30%;min-width:100px">标题</th><th style="width:20%;min-width:80px">标签</th><th style="width:13%;min-width:85px">创建时间</th><th style="width:13%;min-width:85px">更新时间</th><th style="width:25%;min-width:220px">操作 / 导出</th></tr></thead>
+              <tbody id="knowledgeBody"></tbody>
+            </table>
+          </div>
+          <div class="knowledge-editor" id="knowledgeEditor" style="display:none;">
+            <div class="knowledge-editor-toolbar">
+              <button class="icon-btn" onclick="closeKnowledgeEditor()" title="返回列表">← 返回</button>
+              <span class="knowledge-editor-title" id="knowledgeEditorTitle"></span>
+              <button class="icon-btn" onclick="toggleKnowledgeMaximize()" id="knowledgeMaximizeBtn" title="最大化/还原" style="margin-left:auto">⛶</button>
+              <button class="btn-primary" onclick="saveKnowledgeDoc()" style="margin-left:4px">💾 保存</button>
+            </div>
+            <input class="knowledge-editor-title-input" id="knowledgeEditTitle" placeholder="文档标题">
+            <div class="knowledge-editor-body">
+              <textarea class="knowledge-editor-textarea" id="knowledgeEditContent" placeholder="在此编写 Markdown 内容..."></textarea>
+              <div class="knowledge-editor-preview" id="knowledgeEditPreview"></div>
+            </div>
+          </div>
+          <div class="table-footer"><span id="knowledgeFooter">共 0 篇文档</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACCOUNT MODAL -->
+    <div class="modal-overlay" id="accountModal">
+      <div class="modal-box">
+        <div class="modal-title" id="accountModalTitle">新增账号</div>
+        <div class="modal-field"><label class="modal-label">平台 *</label><input class="modal-input" id="acctPlatform" placeholder="如 GitHub" autocomplete="off"></div>
+        <div class="modal-field"><label class="modal-label">用户名 *</label><input class="modal-input" id="acctUsername" placeholder="邮箱或用户名" autocomplete="off"></div>
+        <div class="modal-field"><label class="modal-label">密码 *</label><input class="modal-input" id="acctPassword" type="password" placeholder="密码" autocomplete="off"></div>
+        <div class="modal-field"><label class="modal-label">备注</label><input class="modal-input" id="acctNote" placeholder="例如：绑定了手机号"></div>
+        <div class="modal-field"><label class="modal-label">标签（逗号分隔）</label><input class="modal-input" id="acctTags" placeholder="例如：工作, 社交"></div>
+        <div class="modal-actions">
+          <button class="modal-btn modal-btn-cancel" onclick="closeTopModal()">取消</button>
+          <button class="modal-btn modal-btn-confirm" onclick="submitAccount()">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TODO MODAL -->
+    <div class="modal-overlay" id="todoModal">
+      <div class="modal-box">
+        <div class="modal-title" id="todoModalTitle">新增待办</div>
+        <div class="modal-field"><label class="modal-label">标题 *</label><input class="modal-input" id="todoTitle" placeholder="待办事项标题" autocomplete="off"></div>
+        <div class="modal-field"><label class="modal-label">描述</label><textarea class="modal-textarea" id="todoDesc" placeholder="详细描述（可选）"></textarea></div>
+        <div class="modal-field"><label class="modal-label">优先级</label>
+          <select class="modal-select" id="todoPriority">
+            <option value="0">🟢 低</option><option value="1" selected>🟡 中</option><option value="2">🔴 高</option>
+          </select>
+        </div>
+        <div class="modal-field"><label class="modal-label">截止日期</label>
+          <div class="modal-date-wrap">
+            <input class="modal-input" id="todoDue" type="text" placeholder="选择日期" readonly>
+          <label class="modal-label">开始日期</label>
+          <input class="modal-input" id="todoStarted" type="date">
+            <button class="modal-date-btn" onclick="_toggleCalendar()">📅</button>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="modal-btn modal-btn-cancel" onclick="closeTopModal()">取消</button>
+          <button class="modal-btn modal-btn-confirm" onclick="submitTodo()">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- POPCONFIRM -->
+    <div class="popconfirm-overlay" id="popconfirm">
+      <div class="popconfirm-box">
+        <div class="popconfirm-text" id="popconfirmText">确定要删除吗？</div>
+        <div class="popconfirm-actions">
+          <button class="pop-btn pop-btn-cancel" onclick="closeTopModal()">取消</button>
+          <button class="pop-btn pop-btn-confirm" id="popconfirmConfirm" onclick="doDelete()">删除</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ATTACHMENT MODAL -->
+    <div class="modal-overlay" id="attachModal">
+      <div class="modal-box" style="max-width:480px">
+        <div class="modal-title" id="attachModalTitle">📎 附件</div>
+        <div class="attach-file-list" id="attachFileList">
+          <div class="attach-empty" id="attachEmpty">暂无文件</div>
+        </div>
+        <div id="ocrResult" style="display:none;margin:8px 0;padding:8px 10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:8px;font-size:12px;color:rgba(255,255,255,0.70);line-height:1.6;max-height:150px;overflow:auto;"></div>
+        <div class="modal-actions">
+          <button class="btn-primary" onclick="uploadAttachment()" style="margin-right:auto;height:30px;font-size:12px">+ 上传</button>
+          <button class="modal-btn modal-btn-confirm" id="ocrBtn" style="display:none;height:30px;font-size:12px" onclick="recognizeAttachment()">🔍 识别</button>
+          <button class="modal-btn modal-btn-cancel" onclick="closeAttachModal()">关闭</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- OCR RESULT MODAL -->
+    <div class="modal-overlay" id="ocrResultModal">
+      <div class="modal-box" style="max-width:520px">
+        <div class="modal-title" id="ocrResultModalTitle">📝 识别结果</div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.35);margin-bottom:8px" id="ocrResultFileLabel"></div>
+        <div id="ocrResultContent" style="background:rgba(0,0,0,0.2);border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:12px;font-size:13px;color:rgba(255,255,255,0.85);line-height:1.7;max-height:340px;overflow:auto;white-space:pre-wrap;word-break:break-word;user-select:text;font-family:'SF Mono','Fira Code',monospace;"></div>
+        <div class="modal-actions">
+          <button class="btn-primary" id="ocrCopyBtn" onclick="copyOcrResult()" style="margin-right:auto;height:30px;font-size:12px">📋 复制</button>
+          <button class="modal-btn modal-btn-cancel" onclick="closeOcrResultModal()">关闭</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLOSE CHOICE (托盘/退出) -->
+    <div class="popconfirm-overlay" id="closeChoice">
+      <div class="popconfirm-box">
+        <div class="popconfirm-text">关闭 DeskNotes</div>
+        <div class="popconfirm-actions" style="flex-direction:column;gap:6px">
+          <button class="modal-btn modal-btn-confirm" onclick="closeToTray()" style="width:100%;height:34px;font-size:13px">📌 隐藏到托盘</button>
+          <button class="modal-btn modal-btn-cancel" onclick="closeAndExit()" style="width:100%;height:34px;font-size:13px">✕ 直接退出</button>
+          <button class="modal-btn modal-btn-cancel" onclick="hideCloseDialog()" style="width:100%;height:30px;font-size:12px">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HELP MODAL -->
+    <div class="help-overlay" id="helpOverlay" onclick="closeHelp(event)">
+      <div class="help-modal" onclick="event.stopPropagation()">
+        <div class="help-header">
+          <span class="help-title"><span>📌</span> DeskNotes 用户手册</span>
+          <button class="help-close" onclick="closeHelp()">✕</button>
+        </div>
+        <div class="help-body" id="helpBody">
+          <div class="help-section">
+            <h2>🚀 快速开始</h2>
+            <div class="step"><div class="step-num">1</div><div class="step-body"><p>双击 <code>DeskNotes.exe</code> 运行</p></div></div>
+            <div class="step"><div class="step-num">2</div><div class="step-body"><p>自动创建本地数据库，直接开始使用</p></div></div>
+            <div class="step"><div class="step-num">3</div><div class="step-body"><p>用完关闭，数据自动保存在本机</p></div></div>
+            <div class="help-info">无需安装、无需注册、无需联网，双击即用。</div>
+          </div>
+          <div class="help-section">
+            <h2>📖 功能介绍</h2>
+            <p><strong>🔑 账号管理</strong> — 存储各平台账号密码</p>
+            <ul><li>支持平台、用户名、密码、备注、标签</li><li>密码使用 <code>PBKDF2 + HMAC</code> 加密存储</li><li>支持搜索、显示/隐藏密码、一键复制</li></ul>
+            <p><strong>📚 知识库</strong> — 管理知识文档</p>
+            <ul>
+              <li>支持文件夹分类和文档管理</li>
+              <li>导入 TXT / DOCX / XLSX / PPTX 文件</li>
+              <li>导出保持原始格式（导入 xlsx 导出 xlsx）</li>
+              <li>日期显示格式简洁（MM-DD HH:mm）</li>
+              <li>支持搜索过滤</li>
+            </ul>
+
+            <p><strong>✅ 待办事项</strong> — 管理任务列表</p>
+            <ul><li>支持标题、描述、优先级（低/中/高）、截止日期</li><li>勾选完成 / 取消完成</li><li>拖拽排序（同一状态组内）</li><li>搜索过滤</li></ul>
+            <p><strong>📊 报表</strong> — 查看待办统计</p>
+            <ul><li>日报、周报、月报、自定义日期范围</li><li>完成率、优先级分布、事项详情</li><li>复制文本 / 导出 MD / HTML / CSV / <strong>Excel</strong>（7 个 Sheet）</li><li>带进度条和状态提示</li></ul>
+            <p><strong>📎 附件</strong> — 给账号关联文件（Excel / Word / 图片 等）</p>
+            <ul><li>文件存入 SQLite 数据库，删除源文件不影响</li><li>点击打开 → 提取到临时目录 → 系统默认程序打开</li><li>单文件上限 50MB</li><li>临时文件每次启动自动清理</li></ul>
+          </div>
+          <div class="help-section">
+            <h2>🎛️ 顶部操作栏</h2>
+            <table class="help-table"><tr><th>图标</th><th>功能</th><th>说明</th></tr><tr><td>🌙 / ☀️</td><td>切换主题</td><td>暗色 / 白色</td></tr><tr><td>📌</td><td>窗口置顶</td><td>始终在其他窗口上方</td></tr><tr><td>🔓 / 🔒</td><td>固定位置</td><td>锁定后窗口不可拖动</td></tr><tr><td>❓</td><td>帮助</td><td>打开本说明书</td></tr><tr><td>─</td><td>最小化</td><td>到任务栏</td></tr><tr><td>✕</td><td>关闭</td><td>退出程序</td></tr></table>
+          </div>
+          <div class="help-section">
+            <h2>📋 底部状态栏</h2>
+            <table class="help-table"><tr><th>按钮</th><th>功能</th></tr><tr><td>📋 日志</td><td>用记事本打开运行日志</td></tr><tr><td>💾 备份</td><td>导出加密备份文件（.desk）</td></tr><tr><td>📂 恢复</td><td>导入备份文件恢复数据</td></tr></table>
+          </div>
+          <div class="help-section">
+            <h2>⌨️ 快捷键</h2>
+            <table class="help-table"><tr><th>按键</th><th>功能</th></tr><tr><td><code>Esc</code></td><td>关闭当前弹窗</td></tr><tr><td><code>Alt + 1</code></td><td>切换到账号标签页</td></tr><tr><td><code>Alt + 2</code></td><td>切换到待办标签页</td></tr><tr><td><code>Alt + 3</code></td><td>切换到报表标签页</td></tr></table>
+          </div>
+          <div class="help-section">
+            <h2>💾 数据存储</h2>
+            <div class="help-card"><div class="help-card-title">所有数据存在本机，不会上传任何网络</div><table class="help-table"><tr><th>数据</th><th>位置</th></tr><tr><td>数据库</td><td><code>%APPDATA%\DeskNotes\data\desknotes.db</code></td></tr><tr><td>加密密钥</td><td><code>%APPDATA%\DeskNotes\data\.enc_key</code>（DPAPI 保护）</td></tr><tr><td>运行日志</td><td><code>%APPDATA%\DeskNotes\data\desknotes.log</code></td></tr></table></div>
+            <div class="help-warn">删除 <code>%APPDATA%\DeskNotes\data\</code> 目录会清空全部数据，不可恢复。建议定期使用底部「备份」功能导出加密备份。</div>
+          </div>
+          <div class="help-section">
+            <h2>🔄 备份与恢复</h2>
+            <p>备份文件是 <code>.desk</code> 格式（加密 JSON），可以复制到 U 盘或云盘。重装系统后，打开 exe → 点「恢复」→ 选择备份文件即可还原全部数据。</p>
+          </div>
+          <div class="help-section">
+            <h2>❓ 常见问题</h2>
+            <p><strong>需要联网吗？</strong><br>完全不需要。这是一个纯本地工具，断网也能正常使用。</p>
+            <p><strong>换电脑怎么迁移数据？</strong><br>旧电脑点「💾 备份」→ 生成 .desk 文件 → 复制到新电脑 → 点「📂 恢复」。</p>
+            <p><strong>密码安全吗？</strong><br>账号密码使用 PBKDF2-HMAC-SHA256（10 万次迭代）派生密钥 + HMAC 流密码加密。加密密钥通过 Windows DPAPI 保护，仅当前用户可解密。</p>
+            <p><strong>支持 Windows 7 吗？</strong><br>需要手动安装 WebView2 Runtime。Windows 10/11 自带无需安装。</p>
+          </div>
+          <div class="help-footer">DeskNotes · 纯本地桌面工具 · 数据由你掌握</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- KNOWLEDGE DOCUMENT MODAL -->
+    <div class="modal-overlay" id="knowledgeModal">
+      <div class="modal-box">
+        <div class="modal-title" id="knowledgeModalTitle">新建文档</div>
+        <div class="modal-field"><label class="modal-label">标题 *</label><input class="modal-input" id="knowledgeTitle" placeholder="文档标题" autocomplete="off"></div>
+        <div class="modal-field"><label class="modal-label">格式</label>
+          <select class="modal-select" id="knowledgeFormat">
+            <option value="md">Markdown (.md)</option>
+            <option value="txt">纯文本 (.txt)</option>
+            <option value="docx">Word 文档 (.docx)</option>
+          </select>
+        </div>
+        <div class="modal-field"><label class="modal-label">所属文件夹</label>
+          <select class="modal-select" id="knowledgeParent">
+            <option value="">根目录</option>
+          </select>
+        </div>
+        <div class="modal-field"><label class="modal-label">标签</label><input class="modal-input" id="knowledgeTags" placeholder="逗号分隔，如：笔记, 技术"></div>
+        <div class="modal-actions">
+          <button class="modal-btn-cancel" onclick="closeModal('knowledgeModal')">取消</button>
+          <button class="btn-primary" onclick="confirmCreateKnowledge()">确定</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SHARE MODAL -->
+    <div class="modal-overlay" id="shareModal">
+      <div class="modal-box" style="width:340px">
+        <div class="modal-title" id="shareModalTitle">传递数据</div>
+        <div class="modal-field"><label class="modal-label">选择接收用户</label>
+          <div id="shareUserList" style="max-height:200px;overflow-y:auto;margin-bottom:8px"></div>
+        </div>
+        <div class="modal-actions">
+          <button class="modal-btn-cancel" onclick="closeModal('shareModal')">取消</button>
+          <button class="btn-primary" onclick="confirmShare()">确定传递</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- KNOWLEDGE FOLDER MODAL -->
+    <div class="modal-overlay" id="knowledgeFolderModal">
+      <div class="modal-box">
+        <div class="modal-title">新建文件夹</div>
+        <div class="modal-field"><label class="modal-label">文件夹名称 *</label><input class="modal-input" id="knowledgeFolderName" placeholder="文件夹名称" autocomplete="off"></div>
+        <div class="modal-field"><label class="modal-label">父文件夹</label>
+          <select class="modal-select" id="knowledgeFolderParent">
+            <option value="">根目录</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button class="modal-btn-cancel" onclick="closeModal('knowledgeFolderModal')">取消</button>
+          <button class="btn-primary" onclick="confirmCreateKnowledgeFolder()">确定</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- / content-card -->
+
+  <!-- Status bar -->
+  <div class="status-bar">
+    <span class="status-text" id="statusText">就绪</span>
+    <span class="status-actions">
+      <span class="status-text" id="statusCount"></span>
+      <button class="status-btn" onclick="openLogFile()" title="查看运行日志"><span class="icon">📋</span><span class="label">日志</span></button>
+      <button class="status-btn" onclick="exportBackup()" title="导出加密备份"><span class="icon">💾</span><span class="label">备份</span></button>
+      <button class="status-btn" onclick="importBackup()" title="导入备份文件"><span class="icon">📂</span><span class="label">恢复</span></button>
+    </span>
+  </div>
+  <div id="globalProgressArea" style="display:none;flex-shrink:0">
+    <div id="globalProgressBar" style="height:4px;margin:0;background:rgba(255,255,255,0.06);border-radius:0;overflow:hidden">
+      <div id="globalProgressFill" class="progress-fill" style="height:100%;width:0%;background:linear-gradient(90deg,#3b82f6,#60a5fa);transition:width 0.3s"></div>
+    </div>
+    <div id="globalProgressStatus" class="progress-status" style="margin:1px 0 0;padding:0 8px 2px"></div>
+  </div>
+<div class="resize-handle br no-drag" id="resizeHandleBR"></div>
+  <div class="resize-handle bl no-drag" id="resizeHandleBL"></div>
+  <div class="resize-handle tr no-drag" id="resizeHandleTR"></div>
+  <div class="resize-handle tl no-drag" id="resizeHandleTL"></div>
+</div>
+
+<script>
+// DeskNotes 前端 JS — 通过 pywebview 桥接调用后端 API
+// ==================== HELPERS（辅助函数） ====================
+const priorityLabels = {0:'低',1:'中',2:'高'};
+const priorityEmoji = {0:'🟢',1:'🟡',2:'🔴'};
+const priorityColors = {0:'#4ade80',1:'#facc15',2:'#f87171'};
+
+// ==================== STATE ====================
+let currentTab = 'account';
+let currentReportType = 'weekly';
+let editingAccountId = null;
+let editingTodoId = null;
+let deleteTarget = null;
+let visiblePasswords = new Set();
+let _accountsCache = [];       // raw account data (passwords unescaped)
+let _todosCache = [];
+let _toastTimer = null;
+let _searchTimers = {};
+let _windowLocked = false;
+// ==================== DEBOUNCE ====================
+function debounceSearch(type) {
+  clearTimeout(_searchTimers[type]);
+  _searchTimers[type] = setTimeout(() => {
+    if (type === 'account') filterAccounts();
+    else if (type === 'knowledge') loadKnowledgeDocs(_knowledgeCurrentParent, document.getElementById('knowledgeSearch').value);
+    else filterTodos();
+  }, 250);
+}
+
+// ==================== INIT ====================
+async function initApp() {
+  const ss = document.getElementById('splashStatus');
+  try {
+    if (ss) ss.textContent = '初始化...';
+    await window.pywebview.api.init_app();
+    document.getElementById('statusText').textContent = '已就绪';
+    if (ss) ss.textContent = '主题...';
+    // Always start with dark theme
+    document.body.classList.remove('theme-white');
+    document.body.style.background = '#0f0f1a';
+    document.querySelectorAll('.color-swatch').forEach(el => el.classList.toggle('active', el.style.background === '#0f0f1a'));
+    if (ss) ss.textContent = '置顶状态...';
+    const pinResult = await window.pywebview.api.get_on_top();
+    const pinData = JSON.parse(pinResult);
+    if (pinData.on_top) {
+      document.getElementById('pinBtn').classList.add('active');
+      document.getElementById('pinBtn').textContent = '📍';
+    }
+  } catch (e) {
+    if (ss) ss.textContent = '错误: ' + e.message;
+    console.error('Init error:', e);
+  }
+  // Check remote mode FIRST — if remote, show login and skip loading data
+  if (ss) ss.textContent = '检查模式...';
+  let isRemote = false;
+  try {
+    isRemote = await isRemoteMode();
+  } catch (e) {
+    console.error('Remote mode check error:', e);
+  }
+  if (isRemote) {
+    hideSplash();
+    return;  // Login screen handles data loading after auth
+  }
+  try {
+    if (ss) ss.textContent = '加载数据...';
+    await loadAllData();
+  } catch (e) {
+    if (ss) ss.textContent = '数据加载错误: ' + e.message;
+    console.error('Data load error:', e);
+  }
+  requestAnimationFrame(() => {
+    const t = document.querySelector('.tab.active');
+    if (t) moveIndicator(t);
+  });
+  hideSplash();
+}
+
+function hideSplash() {
+  const splash = document.getElementById('startupSplash');
+  if (splash) {
+    splash.classList.add('fade-out');
+    setTimeout(() => { if (splash.parentNode) splash.remove(); }, 600);
+  }
+}
+
+function normalizeColor(c) {
+  return (c || '').replace(/\s/g,'').toLowerCase();
+}
+
+// ==================== LOGIN (REMOTE MODE) ====================
+let _isLoginMode = true;  // true=login, false=register
+let _serverUrl = '';  // remote server URL for captcha etc.
+let _credsAutoFilled = false;  // prevent auto-login after logout
+
+async function isRemoteMode() {
+  try {
+    const result = await window.pywebview.api.is_remote();
+    const data = JSON.parse(result);
+    document.getElementById('statusText').textContent = data.remote ? '云端模式' : '本地模式';
+    if (data.remote) {
+      _serverUrl = data.url;
+      document.getElementById('loginScreen').style.display = 'flex';
+      document.getElementById('loginServerUrl').textContent = '服务器: ' + data.url;
+      document.getElementById('loginUsername').focus();
+      // Auto-load saved credentials (only once on startup)
+      if (!_credsAutoFilled) {
+        _credsAutoFilled = true;
+        setTimeout(async function(){
+          try {
+            var cred = JSON.parse(await window.pywebview.api.load_credentials());
+            if (cred && cred.username) {
+              document.getElementById('loginUsername').value = cred.username;
+              document.getElementById('loginPassword').value = cred.password;
+              document.getElementById('loginRemember').checked = true;
+            }
+          } catch(e) {}
+        }, 100);
+      }
+      return true;
+    } else {
+      // Local mode: hide login screen
+      document.getElementById('loginScreen').style.display = 'none';
+    }
+  } catch (e) {
+    document.getElementById('statusText').textContent = '模式检查失败';
+    document.getElementById('loginScreen').style.display = 'none';
+  }
+  return false;
+}
+
+function toggleLoginMode() {
+  _isLoginMode = !_isLoginMode;
+  document.getElementById('loginBtn').textContent = _isLoginMode ? '登录' : '注册';
+  document.getElementById('loginSwitch').textContent = _isLoginMode ? '没有账号？点此注册' : '已有账号？点此登录';
+  document.getElementById('loginError').classList.remove('show');
+  document.getElementById('loginError').textContent = '';
+  // Show captcha only in register mode
+  var cf = document.getElementById('captchaField');
+  if (cf) {
+    cf.style.display = _isLoginMode ? 'none' : 'flex';
+    if (!_isLoginMode) refreshCaptcha();
+  }
+}
+
+// ==================== CAPTCHA ====================
+function refreshCaptcha() {
+  var img = document.getElementById('captchaImg');
+  if (!img || !_serverUrl) return;
+  img.src = _serverUrl + '/api/captcha?' + Date.now();
+}
+
+// ==================== LOGOUT ====================
+async function doLogout() {
+  try {
+    await window.pywebview.api.remote_reset_session();
+    // Reload page to get a clean login screen
+    document.location.reload();
+  } catch(e) {
+    showToast('退出登录失败');
+  }
+}
+
+async function doLogin() {
+  if (typeof _loggedOut !== 'undefined' && _loggedOut && Date.now() - _loggedOut < 3000) { return; }
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value.trim();
+  const errEl = document.getElementById('loginError');
+  if (!username || !password) { errEl.textContent = '请填写用户名和密码'; errEl.classList.add('show'); return; }
+  errEl.classList.remove('show');
+  document.getElementById('loginBtn').disabled = true;
+  document.getElementById('loginBtn').textContent = '处理中...';
+  try {
+    let result;
+    if (_isLoginMode) {
+      result = await window.pywebview.api.remote_login(username, password);
+    } else {
+      const captcha = document.getElementById('loginCaptcha').value.trim();
+      result = await window.pywebview.api.remote_register(username, password, captcha);
+    }
+    const data = JSON.parse(result);
+    if (data.success) {
+      // Save credentials if "记住密码" checked
+      if (document.getElementById('loginRemember').checked) {
+        try { await window.pywebview.api.save_credentials(username, password); } catch(e) {}
+      } else {
+        try { await window.pywebview.api.clear_credentials(); } catch(e) {}
+      }
+      // Hide login, show main app
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('mainWindow').style.display = '';
+      await loadAllData();
+    } else {
+      errEl.textContent = data.error || '操作失败';
+      errEl.classList.add('show');
+    }
+  } catch (e) {
+    errEl.textContent = '连接服务器失败: ' + e.message;
+    errEl.classList.add('show');
+  }
+  document.getElementById('loginBtn').disabled = false;
+  document.getElementById('loginBtn').textContent = _isLoginMode ? '登录' : '注册';
+}
+
+// Enter key triggers login
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && document.getElementById('loginScreen').style.display !== 'none') {
+    doLogin();
+  }
+});
+
+function moveIndicator(el) {
+  const ind = document.getElementById('tabIndicator');
+  const g = document.getElementById('tabGroup');
+  ind.style.left = (el.offsetLeft + 14) + 'px';
+  ind.style.width = (el.offsetWidth - 28) + 'px';
+}
+
+// ==================== TAB SWITCHING ====================
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => {
+    t.classList.remove('active');
+    t.setAttribute('aria-selected', 'false');
+  });
+  const at = document.querySelector(`.tab[data-tab="${tab}"]`);
+  at.classList.add('active');
+  at.setAttribute('aria-selected', 'true');
+  moveIndicator(at);
+  document.querySelectorAll('.tab-body').forEach(t => t.classList.add('hidden'));
+  document.getElementById('tab' + tab[0].toUpperCase() + tab.slice(1)).classList.remove('hidden');
+  if (tab === 'account') {
+    if (_accountsCache.length === 0) loadAccounts(document.getElementById('accountSearch').value);
+    else renderAccounts(_accountsCache);
+  } else if (tab === 'todo') {
+    if (_todosCache.length === 0) loadTodos(document.getElementById('todoSearch').value);
+    else renderTodos(_todosCache);
+  } else if (tab === 'knowledge') {
+    loadKnowledgeTree();
+    loadKnowledgeDocs(0, document.getElementById('knowledgeSearch').value);
+  }
+  else {
+    generateReport();
+  }
+}
+
+// ==================== DATA LOADING ====================
+async function loadAllData() {
+  await Promise.all([loadAccounts(), loadTodos()]);
+}
+
+// Auto-refresh report when on report tab
+function _refreshReportIfActive() {
+  if (currentTab === 'report') generateReport();
+}
+
+// ==================== SHARE ====================
+let _shareTarget = null;  // {type: 'account'|'todo'|'knowledge', id: number}
+let _shareUsers = [];
+
+async function openShareModal(type, id) {
+  _shareTarget = {type, id};
+  document.getElementById('shareModalTitle').textContent = '传递' + (type === 'account' ? '账号' : type === 'todo' ? '待办' : '文档');
+  try {
+    var result = await window.pywebview.api.get_users_for_share();
+    var users = JSON.parse(result);
+    var list = document.getElementById('shareUserList');
+    if (!users || users.length === 0) {
+      list.innerHTML = '<div style="padding:12px;text-align:center;color:rgba(255,255,255,0.3);font-size:12px">暂无其他用户</div>';
+    } else {
+      _shareUsers = users;
+      list.innerHTML = users.map(u => '<label style="display:flex;align-items:center;gap:6px;padding:4px 0;font-size:13px;cursor:pointer">'
+        + '<input type="checkbox" class="share-user-cb" value="' + u.id + '" style="accent-color:#3b82f6"> '
+        + u.username + '</label>').join('');
+    }
+    document.getElementById('shareModal').classList.add('show');
+  } catch(e) {
+    showToast('\u26a0\ufe0f 获取用户列表失败');
+  }
+}
+
+async function confirmShare() {
+  if (!_shareTarget) return;
+  var cbs = document.querySelectorAll('.share-user-cb:checked');
+  if (cbs.length === 0) { showToast('\u26a0\ufe0f 请选择接收用户'); return; }
+  var ids = Array.from(cbs).map(cb => parseInt(cb.value));
+  try {
+    var apiName = _shareTarget.type === 'account' ? 'share_account' : _shareTarget.type === 'todo' ? 'share_todo' : 'share_knowledge';
+    var result = await window.pywebview.api[apiName](_shareTarget.id, JSON.stringify(ids));
+    var data = JSON.parse(result);
+    if (data.success) { showToast('\u2705 已传递'); closeModal('shareModal'); }
+    else { showToast('\u26a0\ufe0f ' + (data.error || '传递失败')); }
+  } catch(e) {
+    showToast('\u26a0\ufe0f 传递失败');
+  }
+}
+
+// ==================== ACCOUNTS ====================
+async function loadAccounts(filterText, silent) {
+  const pArea = document.getElementById('acctProgressArea');
+  const pFill = document.getElementById('acctProgressFill');
+  const pStatus = document.getElementById('acctLoadStatus');
+
+  if (!silent) {
+    // Show progress bar with indeterminate animation during first API call
+    if (pArea) pArea.style.display = '';
+    if (pFill) { pFill.style.width = '0%'; pFill.classList.add('running'); }
+    if (pStatus) { pStatus.textContent = '正在加载账号...'; pStatus.style.display = ''; }
+  }
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const result = await window.pywebview.api.get_accounts(filterText || '', 60, 0);
+      const accounts = JSON.parse(result);
+      _accountsCache = accounts;
+      renderAccounts(accounts);
+
+      const cntResult = await window.pywebview.api.get_account_count(filterText || '');
+      const cntData = JSON.parse(cntResult);
+      const total = cntData.total;
+
+      if (total > 60) {
+        // Switch to determinate mode — we know the total now
+        let loaded = 60;
+        if (pFill) pFill.classList.remove('running');
+        if (pStatus) pStatus.textContent = `加载中 ${loaded}/${total} 个...`;
+        for (let offset = 60; offset < total; offset += 60) {
+          const chunkResult = await window.pywebview.api.get_accounts(filterText || '', 60, offset);
+          const chunk = JSON.parse(chunkResult);
+          for (const a of chunk) {
+            if (!_accountsCache.find(x => x.id === a.id)) {
+              _accountsCache.push(a);
+            }
+          }
+          loaded = Math.min(loaded + 60, total);
+          if (pFill) pFill.style.width = Math.round(loaded / total * 100) + '%';
+          if (pStatus) pStatus.textContent = `加载中 ${loaded}/${total} 个...`;
+          renderAccounts(_accountsCache);
+        }
+      } else {
+        // Few items: indeterminate → 100% briefly to show completion
+        if (pFill) { pFill.classList.remove('running'); pFill.style.width = '100%'; }
+      }
+      // Done
+      if (pFill) pFill.classList.remove('running');
+      if (pStatus) pStatus.style.display = 'none';
+      if (pArea) pArea.style.display = 'none';
+      return;
+    } catch (e) {
+      if (attempt === 0) continue;
+      showToast('⚠️ 加载账号失败');
+      if (pFill) pFill.classList.remove('running');
+      if (pStatus) pStatus.style.display = 'none';
+      if (pArea) pArea.style.display = 'none';
+    }
+  }
+}
+
+function filterAccounts() {
+  loadAccounts(document.getElementById('accountSearch').value);
+}
+
+function renderAccounts(accounts) {
+  const hasData = accounts.length > 0;
+  document.getElementById('accountEmpty').style.display = hasData ? 'none' : 'flex';
+  document.getElementById('accountTableContainer').style.display = hasData ? '' : 'none';
+  document.getElementById('accountFooter').textContent = `共 ${accounts.length} 条记录`;
+  document.getElementById('statusCount').textContent = `${accounts.length} 个账号`;
+  if (!hasData) { document.getElementById('accountBody').innerHTML = ''; return; }
+
+  const total = accounts.length;
+  const CHUNK = 60;
+  let idx = 0;
+
+  function buildRows(start, end) {
+    let html = '';
+    for (let i = start; i < end; i++) {
+      const a = accounts[i];
+      const escapedPlatform = escHtml(a.platform);
+      const escapedUsername = escHtml(a.username);
+      const escapedNote = escHtml(a.note);
+      const isVisible = visiblePasswords.has(a.id);
+      html += `<tr data-account-id="${a.id}">
+      <td class="cell-platform">${escapedPlatform}</td>
+      <td class="cell-username"><div class="cell-inner"><span class="username-text">${escapedUsername}</span><button class="icon-btn copy-user-btn" data-id="${a.id}" title="复制用户名">📋</button></div></td>
+      <td class="cell-password"><div class="cell-inner"><span class="password-text">${isVisible ? escHtml(a.password) : '••••••••'}</span><button class="icon-btn toggle-pwd-btn" data-id="${a.id}" title="${isVisible ? '隐藏' : '显示'}">${isVisible ? '🙈' : '👁'}</button><button class="icon-btn copy-pwd-btn" data-id="${a.id}" title="复制密码">📋</button></div></td>
+      <td class="cell-note">${escapedNote || '-'}</td>
+      <td class="cell-tags">${a.tags ? String(a.tags).split(',').filter(Boolean).map(t => `<span class="tag">${t.trim()}</span>`).join('') : '-'}</td>
+      <td class="cell-actions">
+        <button class="icon-btn icon-btn-attach${a.attach_count > 0 ? ' has-files' : ''}" onclick="openAttachmentModal('account',${a.id})" title="附件(${a.attach_count})">📎${a.attach_count > 0 ? a.attach_count : ''}</button>
+        <button class="icon-btn" onclick="openShareModal('account',${a.id})" title="传递">📤</button>
+        <button class="icon-btn icon-btn-edit" onclick="editAccount(${a.id})" title="编辑">✏️</button>
+        <button class="icon-btn icon-btn-delete" onclick="confirmDelete('account',${a.id})" title="删除">🗑</button>
+      </td></tr>`;
+    }
+    return html;
+  }
+
+  // First chunk: innerHTML
+  const firstEnd = Math.min(CHUNK, total);
+  document.getElementById('accountBody').innerHTML = buildRows(0, firstEnd);
+  idx = firstEnd;
+
+  let loader = document.getElementById('acctChunkLoader');
+  if (total > CHUNK) {
+    if (!loader) {
+      loader = document.createElement('div');
+      loader.id = 'acctChunkLoader';
+      loader.style.cssText = 'text-align:center;padding:8px;font-size:12px;';
+      loader.className = 'chunk-loader';
+      document.getElementById('accountTableContainer').appendChild(loader);
+    }
+    loader.textContent = `正在渲染 ${idx}/${total}...`;
+
+    function nextChunk() {
+      const end = Math.min(idx + CHUNK, total);
+      document.getElementById('accountBody').insertAdjacentHTML('beforeend', buildRows(idx, end));
+      idx = end;
+      if (idx < total) {
+        loader.textContent = `正在渲染 ${idx}/${total}...`;
+        requestAnimationFrame(nextChunk);
+      } else {
+        loader.remove();
+      }
+    }
+    requestAnimationFrame(nextChunk);
+  }
+}
+
+// Event delegation for copy & toggle password
+document.getElementById('accountBody').addEventListener('click', function(e) {
+  const btn = e.target.closest('.copy-pwd-btn, .toggle-pwd-btn, .copy-user-btn');
+  if (!btn) return;
+  const id = parseInt(btn.dataset.id);
+  const account = _accountsCache.find(a => a.id === id);
+  if (!account) return;
+  const pwd = account.password || '';
+  if (btn.classList.contains('copy-pwd-btn')) {
+    try {
+      window.pywebview.api.copy_to_clipboard(pwd);
+      showToast('✅ 密码已复制到剪贴板');
+    } catch (e) { showToast('⚠️ 复制失败'); }
+  } else if (btn.classList.contains('copy-user-btn')) {
+    try {
+      window.pywebview.api.copy_to_clipboard(account.username || '');
+      showToast('✅ 用户名已复制到剪贴板');
+    } catch (e) { showToast('⚠️ 复制失败'); }
+  } else {
+    if (visiblePasswords.has(id)) visiblePasswords.delete(id);
+    else visiblePasswords.add(id);
+    const row = btn.closest('tr');
+    const span = row && row.querySelector('.password-text');
+    if (span) {
+      span.textContent = visiblePasswords.has(id) ? pwd : '••••••••';
+      btn.textContent = visiblePasswords.has(id) ? '🙈' : '👁';
+      btn.title = visiblePasswords.has(id) ? '隐藏' : '显示';
+    }
+  }
+});
+
+// ==================== ACCOUNT CRUD ====================
+function openAccountModal() {
+  editingAccountId = null;
+  document.getElementById('accountModalTitle').textContent = '新增账号';
+  ['acctPlatform','acctUsername','acctPassword','acctNote','acctTags'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('accountModal').classList.add('show');
+  setTimeout(() => document.getElementById('acctPlatform').focus(), 100);
+}
+
+async function submitAccount() {
+  const platform = document.getElementById('acctPlatform').value.trim();
+  const username = document.getElementById('acctUsername').value.trim();
+  const password = document.getElementById('acctPassword').value.trim();
+  if (!platform || !username || !password) { showToast('⚠️ 请填写平台、用户名和密码'); return; }
+  try {
+    let result;
+    if (editingAccountId !== null) {
+      result = await window.pywebview.api.update_account(editingAccountId, JSON.stringify({
+        platform, username, password,
+        note: document.getElementById('acctNote').value.trim(),
+        tags: document.getElementById('acctTags').value.trim(),
+      }));
+    } else {
+      result = await window.pywebview.api.create_account(JSON.stringify({
+        platform, username, password,
+        note: document.getElementById('acctNote').value.trim(),
+        tags: document.getElementById('acctTags').value.trim(),
+      }));
+    }
+    const data = JSON.parse(result);
+    if (!data.success) { showToast('⚠️ ' + (data.error || '操作失败')); return; }
+    showToast('✅ ' + (editingAccountId !== null ? '账号已更新' : '账号已新增'));
+    document.getElementById('accountModal').classList.remove('show');
+    loadAccounts(document.getElementById('accountSearch').value);
+  } catch (e) { showToast('⚠️ ' + e.message); }
+}
+
+async function editAccount(id) {
+  try {
+    const a = _accountsCache.find(x => x.id === id);
+    if (!a) return;
+    editingAccountId = id;
+    document.getElementById('accountModalTitle').textContent = '编辑账号';
+    document.getElementById('acctPlatform').value = a.platform;
+    document.getElementById('acctUsername').value = a.username;
+    document.getElementById('acctPassword').value = a.password;
+    document.getElementById('acctNote').value = a.note;
+    document.getElementById('acctTags').value = a.tags;
+    document.getElementById('accountModal').classList.add('show');
+  } catch (e) { showToast('⚠️ 加载失败'); }
+}
+
+async function loadTodos(filterText, silent) {
+  const pArea = document.getElementById('todoProgressArea');
+  const pFill = document.getElementById('todoProgressFill');
+  const pStatus = document.getElementById('todoLoadStatus');
+
+  if (!silent) {
+    // Show progress bar with indeterminate animation during first API call
+    if (pArea) pArea.style.display = '';
+    if (pFill) { pFill.style.width = '0%'; pFill.classList.add('running'); }
+    if (pStatus) { pStatus.textContent = '正在加载待办...'; pStatus.style.display = ''; }
+  }
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const result = await window.pywebview.api.get_todos(filterText || '', 60, 0);
+      const todos = JSON.parse(result);
+      renderTodos(todos);
+
+      const cntResult = await window.pywebview.api.get_todo_count(filterText || '');
+      const cntData = JSON.parse(cntResult);
+      const total = cntData.total;
+
+      if (total > 60) {
+        // Switch to determinate mode — we know the total now
+        let loaded = 60;
+        if (pFill) pFill.classList.remove('running');
+        if (pStatus) pStatus.textContent = `加载中 ${loaded}/${total} 项...`;
+        for (let offset = 60; offset < total; offset += 60) {
+          const chunkResult = await window.pywebview.api.get_todos(filterText || '', 60, offset);
+          const chunk = JSON.parse(chunkResult);
+          for (const t of chunk) {
+            if (!_todosCache.find(x => x.id === t.id)) {
+              _todosCache.push(t);
+            }
+          }
+          loaded = Math.min(loaded + 60, total);
+          if (pFill) pFill.style.width = Math.round(loaded / total * 100) + '%';
+          if (pStatus) pStatus.textContent = `加载中 ${loaded}/${total} 项...`;
+          renderTodos(_todosCache);
+        }
+      } else {
+        // Few items: indeterminate → 100% briefly to show completion
+        if (pFill) { pFill.classList.remove('running'); pFill.style.width = '100%'; }
+      }
+      // Done
+      if (pFill) pFill.classList.remove('running');
+      if (pStatus) pStatus.style.display = 'none';
+      if (pArea) pArea.style.display = 'none';
+      return;
+    } catch (e) {
+      if (attempt === 0) continue;
+      showToast('⚠️ 加载待办失败');
+      if (pFill) pFill.classList.remove('running');
+      if (pStatus) pStatus.style.display = 'none';
+      if (pArea) pArea.style.display = 'none';
+    }
+  }
+}
+
+function filterTodos() { loadTodos(document.getElementById('todoSearch').value); }
+
+function renderTodos(todos) {
+  const hasData = todos.length > 0;
+  document.getElementById('todoEmpty').style.display = hasData ? 'none' : 'flex';
+  document.getElementById('todoWrapper').style.display = hasData ? 'flex' : 'none';
+  const inProgress = todos.filter(t => t.status === 'in_progress' || (t.status && false)).length;
+  const completed = todos.filter(t => t.status === 'completed' || (!t.status && t.completed)).length;
+  document.getElementById('todoFooter').textContent = `共 ${todos.length} 项${completed > 0 ? ' · 已完成 ' + completed + ' 项' : ''}`;
+  document.getElementById('statusCount').textContent = `${todos.length} 项待办`;
+  if (!hasData) return;
+
+  _todosCache = todos;
+  const total = todos.length;
+  const CHUNK = 60;
+  let idx = 0;
+
+  function buildTodos(start, end) {
+    let html = '';
+    for (let i = start; i < end; i++) {
+      const t = todos[i];
+      html += `
+    <div class="todo-item" draggable="true" data-id="${t.id}">
+      <span class="todo-toggle ${t.status === 'completed' ? 'checked' : t.status === 'in_progress' ? 'in-progress' : 'unchecked'}" onclick="toggleTodo(${t.id})">${t.status === 'completed' ? '☑️' : t.status === 'in_progress' ? '⏳' : '⬜'}</span>
+      <span class="todo-col-title ${t.status === 'completed' ? 'completed' : t.status === 'in_progress' ? 'in-progress' : 'active'}" title="${escHtml(t.title)}" ondblclick="editTodo(${t.id})">${escHtml(t.title)}</span>
+      <span class="todo-col-desc" title="${escHtml(t.description || '')}">${escHtml(t.description || '-')}</span>
+      <span class="todo-col-priority" style="color:${priorityColors[t.priority]}">${priorityEmoji[t.priority]} ${priorityLabels[t.priority]}</span>
+      <span class="todo-col-due" id="due_${t.id}">${t.due_date ? String(t.due_date).slice(5) : '-'}</span>
+      ${t.status === 'in_progress' && t.started_at ? '<span class="todo-col-period" style="font-size:11px">' + "\u25b6 " + String(t.started_at).slice(5, 10) + '</span>' : t.status === 'completed' && t.completed_at ? '<span class="todo-col-period" style="font-size:11px">' + (t.started_at ? String(t.started_at).slice(5, 10) + " \u2192 " : '') + String(t.completed_at).slice(5, 10) + '</span>' : ''}
+          <span class="cell-actions">
+            <button class="icon-btn icon-btn-attach" onclick="openAttachmentModal('todo',${t.id})" title="附件">📎</button>
+            <button class="icon-btn" onclick="openShareModal('todo',${t.id})" title="传递">📤</button>
+            <button class="icon-btn icon-btn-edit" onclick="editTodo(${t.id})" title="编辑">✏️</button>
+            <button class="icon-btn icon-btn-delete" onclick="confirmDelete('todo',${t.id})" title="删除">🗑</button>
+          </span>
+        </div>
+      </div>
+    </div>`;
+    }
+    return html;
+  }
+
+  // First chunk
+  const firstEnd = Math.min(CHUNK, total);
+  document.getElementById('todoList').innerHTML = buildTodos(0, firstEnd);
+  idx = firstEnd;
+
+  let loader = document.getElementById('todoChunkLoader');
+  if (total > CHUNK) {
+    if (!loader) {
+      loader = document.createElement('div');
+      loader.id = 'todoChunkLoader';
+      loader.style.cssText = 'text-align:center;padding:8px;font-size:12px;';
+      loader.className = 'chunk-loader';
+      document.getElementById('todoScroll').appendChild(loader);
+    }
+    loader.textContent = `正在渲染 ${idx}/${total}...`;
+
+    function nextChunk() {
+      const end = Math.min(idx + CHUNK, total);
+      document.getElementById('todoList').insertAdjacentHTML('beforeend', buildTodos(idx, end));
+      idx = end;
+      if (idx < total) {
+        loader.textContent = `正在渲染 ${idx}/${total}...`;
+        requestAnimationFrame(nextChunk);
+      } else {
+        loader.remove();
+        _setupDragDrop();
+      }
+    }
+    requestAnimationFrame(nextChunk);
+  } else {
+    _setupDragDrop();
+  }
+}
+
+async function toggleTodo(id) {
+  try {
+    const result = await window.pywebview.api.toggle_todo(id);
+    const data = JSON.parse(result);
+    if (data.success) {
+      const idx = _todosCache.findIndex(t => t.id === id);
+      if (idx >= 0) {
+        _todosCache[idx].completed = data.completed;
+        if (data.status) _todosCache[idx].status = data.status;
+        if (data.started_at !== undefined) _todosCache[idx].started_at = data.started_at;
+        if (data.completed_at !== undefined) _todosCache[idx].completed_at = data.completed_at;
+        renderTodos(_todosCache);
+        _refreshReportIfActive();
+      }
+     } else {
+      showToast('?? ' + (data.error || '\u64cd\u4f5c\u5931\u8d25'));
+    }}
+  } catch (e) { showToast('⚠️ 操作失败'); }
+}
+
+function _toggleCalendar(e) {
+  if (e) e.stopPropagation();
+  var inp = document.getElementById('todoDue');
+  if (!inp) return;
+
+  // 移除已有弹窗
+  var old = document.querySelector('.modal-cal-popup');
+  if (old) { old.remove(); return; }
+
+  var now = new Date();
+  var year = now.getFullYear(), month = now.getMonth();
+  var curVal = inp.value;
+  var selDate = curVal ? new Date(curVal + 'T00:00:00') : null;
+  if (selDate) { year = selDate.getFullYear(); month = selDate.getMonth(); }
+
+  var popup = document.createElement('div');
+  popup.className = 'modal-cal-popup';
+
+  function pad(n){return String(n).padStart(2,'0')}
+  function fmt(y,m,d){return y+'-'+pad(m+1)+'-'+pad(d)}
+  function isToday(y,m,d){var t=new Date();return t.getFullYear()===y&&t.getMonth()===m&&t.getDate()===d}
+  function isPast(y,m,d){var t=new Date();t.setHours(0,0,0,0);var dd=new Date(y,m,d);return dd<t}
+  function isSame(a,b){return a&&b&&a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()}
+
+  function render(){
+    popup.innerHTML='';
+    var hdr=document.createElement('div');hdr.className='mc-header';
+    var prv=document.createElement('button');prv.className='mc-nav';prv.textContent='‹';
+    prv.onclick=function(){month--;if(month<0){month=11;year--;}render()};
+    var ttl=document.createElement('span');ttl.className='mc-title';ttl.textContent=year+'年'+(month+1)+'月';
+    var nxt=document.createElement('button');nxt.className='mc-nav';nxt.textContent='›';
+    nxt.onclick=function(){month++;if(month>11){month=0;year++;}render()};
+    hdr.appendChild(prv);hdr.appendChild(ttl);hdr.appendChild(nxt);popup.appendChild(hdr);
+
+    var wd=document.createElement('div');wd.className='mc-weekdays';
+    '日一二三四五六'.split('').forEach(function(d){var s=document.createElement('span');s.textContent=d;wd.appendChild(s)});
+    popup.appendChild(wd);
+
+    var grid=document.createElement('div');grid.className='mc-grid';
+    var fd=new Date(year,month,1).getDay();
+    var dim=new Date(year,month+1,0).getDate();
+    var dpm=new Date(year,month,0).getDate();
+
+    for(var i=fd-1;i>=0;i--){var b=document.createElement('button');b.className='mc-day mc-other';
+      var dd=dpm-i;var py=month===0?year-1:year;var pm=month===0?11:month-1;
+      (function(yy,mm,ddd){b.onclick=function(){pick(yy,mm,ddd)}})(py,pm,dd);
+      b.textContent=dd;grid.appendChild(b)}
+    for(var d=1;d<=dim;d++){var b=document.createElement('button');b.className='mc-day';
+      if(isPast(year,month,d)){b.classList.add('mc-disabled');b.disabled=true}
+      else{(function(yy,mm,ddd){b.onclick=function(){pick(yy,mm,ddd)}})(year,month,d)}
+      if(isToday(year,month,d))b.classList.add('mc-today');
+      if(selDate&&isSame(selDate,new Date(year,month,d)))b.classList.add('mc-sel');
+      b.textContent=d;grid.appendChild(b)}
+    var tc=fd+dim;var rm=(7-(tc%7))%7;
+    for(var d=1;d<=rm;d++){var b=document.createElement('button');b.className='mc-day mc-other';
+      var ny=month===11?year+1:year;var nm=month===11?0:month+1;
+      (function(yy,mm,ddd){b.onclick=function(){pick(yy,mm,ddd)}})(ny,nm,d);
+      b.textContent=d;grid.appendChild(b)}
+    popup.appendChild(grid);
+
+    var ft=document.createElement('div');ft.className='mc-footer';
+    var tb=document.createElement('button');tb.textContent='📅 今天';
+    tb.onclick=function(){var t=new Date();pick(t.getFullYear(),t.getMonth(),t.getDate())};
+    var cb=document.createElement('button');cb.textContent='✕ 清除';cb.className='mc-clear';
+    cb.onclick=function(){inp.value='';closePopup()};
+    ft.appendChild(tb);ft.appendChild(cb);popup.appendChild(ft);
+  }
+
+  function pick(y,m,d){selDate=new Date(y,m,d);inp.value=fmt(y,m,d);closePopup()}
+  function closePopup(){popup.remove();document.removeEventListener('mousedown',onDown);document.removeEventListener('keydown',onKey)}
+
+  function onDown(e){if(!popup.contains(e.target)&&e.target!==inp&&!e.target.closest('.modal-date-btn'))closePopup()}
+  function onKey(e){if(e.key==='Escape')closePopup()}
+
+  render();
+  document.body.appendChild(popup);
+
+  // 定位到输入框下方
+  var rect=inp.getBoundingClientRect();
+  var pr=popup.getBoundingClientRect();
+  var left=Math.round(rect.left+rect.width/2-pr.width/2);
+  if(left<4)left=4;if(left+pr.width>window.innerWidth-4)left=window.innerWidth-4-pr.width;
+  var top=Math.round(rect.bottom+4);
+  if(top+pr.height>window.innerHeight-4)top=Math.max(4,rect.top-pr.height-4);
+  popup.style.left=left+'px';popup.style.top=top+'px';
+
+  setTimeout(function(){document.addEventListener('mousedown',onDown);document.addEventListener('keydown',onKey)},0);
+}
+
+function openTodoModal() {
+  editingTodoId = null;
+  document.getElementById('todoModalTitle').textContent = '新增待办';
+  document.getElementById('todoTitle').value = '';
+  document.getElementById('todoDesc').value = '';
+  document.getElementById('todoPriority').value = '1';
+  document.getElementById('todoDue').value = '';
+  document.getElementById('todoModal').classList.add('show');
+  setTimeout(() => document.getElementById('todoTitle').focus(), 100);
+}
+
+async function submitTodo() {
+  const title = document.getElementById('todoTitle').value.trim();
+  if (!title) { showToast('⚠️ 请填写标题'); return; }
+  try {
+    let result;
+    if (editingTodoId !== null) {
+      result = await window.pywebview.api.update_todo(editingTodoId, JSON.stringify({
+        title, description: document.getElementById('todoDesc').value.trim(),
+        priority: parseInt(document.getElementById('todoPriority').value),
+        due_date: document.getElementById('todoDue').value || null,
+      }));
+    } else {
+      result = await window.pywebview.api.create_todo(JSON.stringify({
+        title, description: document.getElementById('todoDesc').value.trim(),
+        priority: parseInt(document.getElementById('todoPriority').value),
+        due_date: document.getElementById('todoDue').value || null,
+      }));
+    }
+    const data = JSON.parse(result);
+    if (!data.success) { showToast('⚠️ ' + (data.error || '操作失败')); return; }
+    showToast('✅ ' + (editingTodoId !== null ? '待办已更新' : '待办已新增'));
+    document.getElementById('todoModal').classList.remove('show');
+    loadTodos(document.getElementById('todoSearch').value);
+    _refreshReportIfActive();
+  } catch (e) { showToast('⚠️ ' + e.message); }
+}
+
+async function editTodo(id) {
+  try {
+    const t = _todosCache.find(x => x.id === id);
+    if (!t) return;
+    editingTodoId = id;
+    document.getElementById('todoModalTitle').textContent = '编辑待办';
+    document.getElementById('todoTitle').value = t.title;
+    document.getElementById('todoDesc').value = t.description || '';
+    document.getElementById('todoPriority').value = String(t.priority);
+    document.getElementById('todoDue').value = t.due_date || '';
+    document.getElementById('todoModal').classList.add('show');
+  } catch (e) { showToast('⚠️ 加载失败'); }
+}
+
+// ==================== DELETE ====================
+function confirmDelete(type, id) {
+  deleteTarget = { type, id };
+  document.getElementById('popconfirmText').textContent = type === 'account' ? '确定要删除这个账号吗？' : '确定要删除这个待办吗？';
+  document.getElementById('popconfirm').classList.add('show');
+}
+
+async function doDelete() {
+  if (!deleteTarget) return;
+  const { type, id } = deleteTarget;
+  document.getElementById('popconfirm').classList.remove('show');
+  deleteTarget = null;
+  try {
+    if (type === 'account') {
+      const result = await window.pywebview.api.delete_account(id);
+      const data = JSON.parse(result);
+      if (!data.success) { showToast('⚠️ ' + (data.error || '删除失败')); return; }
+      _accountsCache = _accountsCache.filter(a => a.id !== id);
+      renderAccounts(_accountsCache);
+      showToast('🗑️ 账号已删除');
+      _refreshReportIfActive();
+    } else {
+      const result = await window.pywebview.api.delete_todo(id);
+      const data = JSON.parse(result);
+      if (!data.success) { showToast('⚠️ ' + (data.error || '删除失败')); return; }
+      _todosCache = _todosCache.filter(t => t.id !== id);
+      renderTodos(_todosCache);
+      showToast('🗑️ 待办已删除');
+      _refreshReportIfActive();
+    }
+  } catch (e) { showToast('⚠️ 删除失败'); }
+}
+
+// ==================== REPORT ====================
+function selectReportType(type, btn) {
+  currentReportType = type;
+  document.querySelectorAll('#reportRadioGroup .radio-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  generateReport();
+}
+
+async function generateReport() {
+  const status = document.getElementById('reportStatus');
+  status.textContent = '正在生成报表...';
+  try {
+    let result;
+    if (currentReportType === 'custom') {
+      const sd = document.getElementById('customStartDate').value;
+      const ed = document.getElementById('customEndDate').value;
+      if (!sd || !ed) { showToast('⚠️ 请选择起止日期'); btn.disabled = false; btn.textContent = '生成报表'; status.textContent = ''; return; }
+      if (sd > ed) { showToast('⚠️ 开始日期不能晚于结束日期'); btn.disabled = false; btn.textContent = '生成报表'; status.textContent = ''; return; }
+      result = await window.pywebview.api.generate_report_custom(sd, ed);
+    } else {
+      result = await window.pywebview.api.generate_report(currentReportType);
+    }
+    const data = JSON.parse(result);
+    renderReport(data);
+    status.textContent = '';
+  } catch (e) {
+    status.textContent = '';
+    showToast('⚠️ 生成报表失败');
+  }
+}
+
+let _customDates = null;  // persisted custom date range
+
+function selectCustomRange() {
+  currentReportType = 'custom';
+  document.querySelectorAll('#reportRadioGroup .radio-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('customRangeBtn').classList.add('active');
+  document.getElementById('customDateInputs').style.display = 'flex';
+  if (_customDates) {
+    document.getElementById('customStartDate').value = _customDates.start;
+    document.getElementById('customEndDate').value = _customDates.end;
+  } else {
+    // Default: this month
+    const now = new Date();
+    const first = new Date(now.getFullYear(), now.getMonth(), 1);
+    document.getElementById('customStartDate').value = first.toISOString().slice(0,10);
+    document.getElementById('customEndDate').value = now.toISOString().slice(0,10);
+  }
+  generateReport();
+}
+
+function onCustomDateChange() {
+  const sd = document.getElementById('customStartDate').value;
+  const ed = document.getElementById('customEndDate').value;
+  if (sd && ed) {
+    _customDates = { start: sd, end: ed };
+    generateReport();
+  }
+}
+
+function renderDonut(data, size, stroke) {
+  size = size || 110;
+  stroke = stroke || 22;
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = (size - stroke) / 2;
+  const cir = 2 * Math.PI * r;
+  const total = data.reduce((s, d) => s + d.value, 0) || 1;
+  let accumulated = 0;
+  let segments = '';
+  data.forEach(d => {
+    const pct = d.value / total;
+    const offset = accumulated * cir;
+    const length = pct * cir;
+    accumulated += pct;
+    segments += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none"
+      stroke="${d.color}" stroke-width="${stroke}"
+      stroke-dasharray="${length} ${cir - length}"
+      stroke-dashoffset="${-offset}" stroke-linecap="butt"
+      style="transition: stroke-dasharray 0.5s ease, stroke-dashoffset 0.5s ease;" />`;
+  });
+  let legend = data.map(d =>
+    `<div style="display:flex;align-items:center;gap:4px;font-size:10px;color:var(--r-text-mid);white-space:nowrap">
+      <span style="width:7px;height:7px;border-radius:50%;background:${d.color};flex-shrink:0"></span>
+      ${d.label} <span style="color:var(--r-text-faint)">${d.value === 1 ? '' : d.value}</span>
+    </div>`
+  ).join('');
+  return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:100%">
+    <div style="position:relative;display:inline-block">
+      <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="transform:rotate(-90deg)">
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="${stroke}" />
+        ${segments}
+      </svg>
+      <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center">
+        <div style="font-size:16px;font-weight:700;color:var(--r-text);line-height:1.1">${total === 1 ? '' : total}</div>
+        <div style="font-size:8px;color:var(--r-text-faint);text-transform:uppercase;letter-spacing:0.3px">总计</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:center">${legend}</div>
+  </div>`;
+}
+
+function renderReport(data) {
+  document.getElementById('reportEmpty').style.display = 'none';
+  const rc = document.getElementById('reportContent');
+  rc.style.display = '';
+  const pd = data.priority_distribution || {high:0,medium:0,low:0};
+  const {period,total,completed,pending,rate,todos} = data;
+  const maxVal = Math.max(completed,pending,1);
+  const dh = completed > 0 ? Math.max(4,Math.round(completed/maxVal*64)) : 0;
+  const ph = pending > 0 ? Math.max(4,Math.round(pending/maxVal*64)) : 0;
+
+  // Account stats
+  const as = data.account_stats || {};
+  const ac = as.total || 0;
+  const an = as.new_this_month || 0;
+  const anotes = as.with_notes || 0;
+  const aattach = as.with_attachments || 0;
+
+  // Platform distribution
+  const pdist = as.platform_distribution || [];
+
+  // Top tags
+  const tags = as.top_tags || [];
+
+  // Recent updates
+  const recent = as.recent_updates || [];
+
+  // Overdue
+  const oc = data.overdue_count || 0;
+  const olist = data.overdue_list || [];
+
+  // Previous period rate
+  const prevRate = data.prev_rate;
+
+  rc.innerHTML = `
+    <div class="report-period">📊 ${period}</div>
+
+    <!-- Account Overview -->
+    <div class="report-section-title">🔑 账号概览</div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">账号总数</div><div class="stat-value total">${ac}</div></div>
+      <div class="stat-card"><div class="stat-label">本月新增</div><div class="stat-value done">${an}</div></div>
+      <div class="stat-card"><div class="stat-label">有备注</div><div class="stat-value pending">${anotes}</div></div>
+      <div class="stat-card"><div class="stat-label">有附件</div><div class="stat-value rate">${aattach}</div></div>
+    </div>
+
+    ${pdist.length > 0 ? `
+    <div class="report-section-title">🏢 平台分布</div>
+    <div style="padding:0 12px;margin-bottom:8px">
+      ${pdist.map(p => {
+        const pct = ac > 0 ? Math.round(p.count / ac * 100) : 0;
+        const maxCount = Math.max(...pdist.map(x => x.count), 1);
+        const relPct = Math.round(p.count / maxCount * 100);
+        return `<div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;font-size:12px">
+          <span style="width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--r-text)">${escHtml(p.platform)}</span>
+          <div style="flex:1;height:16px;background:rgba(255,255,255,0.05);border-radius:4px;overflow:hidden">
+            <div style="height:100%;width:${relPct}%;background:#3b82f6;border-radius:4px;opacity:0.75;transition:width 0.3s"></div>
+          </div>
+          <span style="color:var(--r-text-dim);font-size:11px;min-width:28px;text-align:right">${p.count}</span>
+        </div>`;
+      }).join('')}
+    </div>` : ''}
+
+    ${tags.length > 0 ? `
+    <div class="report-section-title">🏷️ 标签 Top 10</div>
+    <div style="padding:0 12px 8px;display:flex;flex-wrap:wrap;gap:4px">
+      ${tags.map(t => `<span class="tag" style="font-size:12px;padding:2px 8px">${escHtml(t.tag)} <span style="color:var(--r-text-dim);">${t.count}</span></span>`).join('')}
+    </div>` : ''}
+
+    ${recent.length > 0 ? `
+    <div class="report-section-title">🕐 最近更新</div>
+    <div style="padding:0 12px;margin-bottom:8px;font-size:12px">
+      ${recent.map(r => `<div style="display:flex;gap:8px;padding:2px 0;color:var(--r-text-mid);">
+        <span style="color:var(--r-text);min-width:80px">${escHtml(r.platform)}</span>
+        <span style="flex:1">${escHtml(r.username)}</span>
+        <span style="color:var(--r-text-faint);font-size:11px">${r.updated_at || ''}</span>
+      </div>`).join('')}
+    </div>` : ''}
+
+    <!-- Todo Overview -->
+    <div class="report-section-title">✅ 待办概览</div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">总数</div><div class="stat-value total">${total}</div></div>
+      <div class="stat-card"><div class="stat-label">已完成</div><div class="stat-value done">${completed}</div></div>
+      <div class="stat-card"><div class="stat-label">未完成</div><div class="stat-value pending">${pending}</div></div>
+      <div class="stat-card"><div class="stat-label">完成率</div><div class="stat-value rate">${rate}%</div></div>
+    </div>
+
+    ${prevRate !== null && prevRate !== undefined ? `
+    <div style="padding:0 12px;margin-bottom:8px;font-size:11px;color:var(--r-text-dim);">
+      上期完成率: ${prevRate}% ${rate - prevRate > 0 ? '📈' : rate - prevRate < 0 ? '📉' : '➡️'} 本期: ${rate}%
+    </div>` : ''}
+
+    ${data.avg_completion_days > 0 ? `
+    <div style="padding:0 12px;margin-bottom:8px;font-size:11px;color:var(--r-text-dim);">
+      ⏱ 平均完成耗时: ${data.avg_completion_days} 天
+    </div>` : ''}
+
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">优先级分布</div>
+        ${renderDonut([
+          {label:'高', value:pd.high, color:'#ef4444'},
+          {label:'中', value:pd.medium, color:'#f59e0b'},
+          {label:'低', value:pd.low, color:'#22c55e'},
+        ])}
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">完成/未完成</div>
+        ${renderDonut([
+          {label:'已完成', value:completed, color:'#22c55e'},
+          {label:'未完成', value:pending, color:'#f87171'},
+        ])}
+      </div>
+    </div>
+
+    ${data.trend && data.trend.length > 0 ? `
+    <div class="report-section-title">📈 近8周完成率趋势</div>
+    <div style="padding:0 12px 8px;display:flex;align-items:flex-end;gap:3px;height:60px">
+      ${(() => {
+        const maxR = Math.max(...data.trend.map(t => t.rate), 1);
+        return data.trend.map(t => {
+          const h = Math.max(4, Math.round(t.rate / maxR * 40));
+          const c = t.rate > 50 ? '#4ade80' : t.rate > 20 ? '#facc15' : '#f87171';
+          return `<div style="display:flex;flex-direction:column;align-items:center;flex:1" data-rate="${t.rate}">
+            <div style="width:100%;height:${h}px;background:${c};border-radius:3px 3px 0 0;opacity:0.8"></div>
+            <span style="font-size:8px;color:var(--r-text-faint);margin-top:2px">${t.label}</span>
+          </div>`;
+        }).join('');
+      })()}
+    </div>
+    <div style="padding:0 12px 8px;font-size:10px;color:var(--r-text-faint);text-align:center">最近 8 周完成率趋势（周报）</div>` : ''}
+
+    ${oc > 0 ? `
+    <div class="detail-section">
+      <div class="detail-title" style="color:#f87171">⚠️ 逾期事项 (${oc})</div>
+      <table class="detail-table">
+        <thead><tr><th>标题</th><th style="width:80px">截止日期</th></tr></thead>
+        <tbody>${olist.map(t => `
+          <tr>
+            <td style="color:#f87171">${escHtml(t.title)}</td>
+            <td style="color:#f87171;font-size:11px">${t.due_date || '-'}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>` : ''}
+
+    <div class="detail-section">
+      <div class="detail-title">事项详情</div>
+      <table class="detail-table">
+        <thead><tr><th style="width:26px">#</th><th style="width:28px">状态</th><th>标题</th><th style="width:42px">优先级</th><th style="width:55px">截止</th></tr></thead>
+        <tbody>${todos.map((t,i) => `
+          <tr>
+            <td style="color:var(--r-text-dim);font-size:11px">${i+1}</td>
+            <td style="font-size:12px">${t.completed ? '✅' : '⬜'}</td>
+            <td style="${t.status === 'completed' ? 'text-decoration:line-through;color:var(--r-text-dim)' : ''}">${escHtml(t.title)}</td>
+            <td style="color:${priorityColors[t.priority]};font-size:11px">${priorityEmoji[t.priority]}${priorityLabels[t.priority]}</td>
+            <td style="font-size:11px;color:var(--r-text-dim);">${t.due_date ? String(t.due_date).slice(5) : '-'}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="export-group">
+      <button class="btn-export" onclick="copyReportText()">📋 复制文本</button>
+      <button class="btn-export" onclick="exportMarkdown()">📝 导出MD</button>
+      <button class="btn-export" onclick="exportHtml()">🌐 导出HTML</button>
+      <button class="btn-export" onclick="exportExcel()">📗 导出Excel</button>
+      <button class="btn-export" onclick="exportCsv()">📊 导出CSV</button>
+      <button class="btn-export" onclick="printReport()">🖨️ 打印</button>
+    </div>
+    <div id="exportProgressBar" style="margin:0 12px 4px;height:3px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden;display:none">
+      <div id="exportProgressFill" class="progress-fill" style="height:100%;width:0%;background:linear-gradient(90deg,#3b82f6,#60a5fa);border-radius:2px;transition:width 0.3s"></div>
+    </div>
+    <div id="exportStatus" style="text-align:center;font-size:13px;color:rgba(255,255,255,0.65);padding:4px 12px;"></div>`;
+}
+
+let _exportTimer = null;
+function _showExportStatus(msg) {
+  const el = document.getElementById('exportStatus');
+  if (el) el.textContent = msg;
+  const bar = document.getElementById('exportProgressBar');
+  if (bar) bar.style.display = '';
+  const fill = document.getElementById('exportProgressFill');
+  if (fill) fill.classList.add('running');
+}
+function _clearExportStatus(success) {
+  const fill = document.getElementById('exportProgressFill');
+  if (fill) fill.classList.remove('running');
+  const bar = document.getElementById('exportProgressBar');
+  if (bar) bar.style.display = 'none';
+  // Don't overwrite "正在导出..." — let it stay visible since it was set before dialog
+  if (!success) {
+    const el = document.getElementById('exportStatus');
+    if (el) {
+      el.textContent = '⚠️ 导出失败';
+      if (_exportTimer) clearTimeout(_exportTimer);
+      _exportTimer = setTimeout(() => { if (el) el.textContent = ''; }, 3000);
+    }
+  } else {
+    if (_exportTimer) clearTimeout(_exportTimer);
+    _exportTimer = setTimeout(() => {
+      const el = document.getElementById('exportStatus');
+      if (el && el.textContent.includes('正在')) el.textContent = '';
+    }, 2000);
+  }
+}
+
+function copyReportText() {
+  const content = document.getElementById('reportContent');
+  if (getComputedStyle(content).display === 'none') { showToast('⚠️ 请先生成报表'); return; }
+  _showExportStatus('正在复制文本...');
+  let text = '';
+  // Period
+  const pe = document.querySelector('.report-period');
+  if (pe) text += pe.textContent + '\n\n';
+  // Stat cards
+  text += '=== 统计概览 ===\n';
+  document.querySelectorAll('.stat-card').forEach(c => {
+    const l = c.querySelector('.stat-label')?.textContent || '';
+    const v = c.querySelector('.stat-value')?.textContent || '';
+    text += `${l}: ${v}\n`;
+  });
+  // Platform distribution
+  const pRows = document.querySelectorAll('.report-section-title + div[style*="padding"] div[style*="flex"]');
+  const platSection = Array.from(document.querySelectorAll('.report-section-title')).find(el => el.textContent.includes('平台分布'));
+  if (platSection) {
+    const container = platSection.nextElementSibling;
+    if (container) {
+      text += '\n=== 平台分布 ===\n';
+      container.querySelectorAll('div[style*="flex"]').forEach(row => {
+        const spans = row.querySelectorAll('span');
+        if (spans.length >= 2) {
+          text += `${spans[0].textContent}: ${spans[spans.length-1].textContent}\n`;
+        }
+      });
+    }
+  }
+  // Tags
+  const tagSection = Array.from(document.querySelectorAll('.report-section-title')).find(el => el.textContent.includes('标签'));
+  if (tagSection) {
+    const container = tagSection.nextElementSibling;
+    if (container) {
+      text += '\n=== 标签 ===\n';
+      container.querySelectorAll('.tag').forEach(t => text += t.textContent + '  ');
+      text += '\n';
+    }
+  }
+  // Recent updates
+  const recentSection = Array.from(document.querySelectorAll('.report-section-title')).find(el => el.textContent.includes('最近更新'));
+  if (recentSection) {
+    const container = recentSection.nextElementSibling;
+    if (container) {
+      text += '\n=== 最近更新 ===\n';
+      container.querySelectorAll('div[style*="flex"]').forEach(row => {
+        const spans = row.querySelectorAll('span');
+        text += `${spans[0]?.textContent||''}  ${spans[1]?.textContent||''}  ${spans[2]?.textContent||''}\n`;
+      });
+    }
+  }
+  // Todo overview (skip duplicate stat cards — already captured above)
+  // Trend
+  const trendSection = Array.from(document.querySelectorAll('.report-section-title')).find(el => el.textContent.includes('趋势'));
+  if (trendSection) {
+    const container = trendSection.nextElementSibling;
+    if (container) {
+      text += '\n=== 完成率趋势 ===\n';
+      container.querySelectorAll('div[style*="flex-column"]').forEach(item => {
+        const label = item.querySelector('span');
+        const rate = item.getAttribute('data-rate');
+        text += `${label?.textContent||''}: ${rate != null ? rate + '%' : '?'}\n`;
+      });
+    }
+  }
+  // Overdue
+  const overdueSection = Array.from(document.querySelectorAll('.detail-title')).find(el => el.textContent.includes('逾期'));
+  if (overdueSection) {
+    text += '\n=== 逾期事项 ===\n';
+    const table = overdueSection.closest('.detail-section')?.querySelector('table');
+    if (table) {
+      table.querySelectorAll('tbody tr').forEach(r => {
+        const cells = r.querySelectorAll('td');
+        text += `${cells[0]?.textContent||''}  ${cells[1]?.textContent||''}\n`;
+      });
+    }
+  }
+  // Detail table
+  text += '\n=== 事项详情 ===\n';
+  document.querySelectorAll('.detail-table').forEach(table => {
+    if (table.closest('.detail-section')?.querySelector('.detail-title')?.textContent.includes('逾期')) return; // skip overdue
+    const rows = table.querySelectorAll('tbody tr');
+    rows.forEach(r => {
+      const cells = r.querySelectorAll('td');
+      text += `${cells[0]?.textContent||''}\t${cells[1]?.textContent||''}\t${cells[2]?.textContent||''}\t${cells[3]?.textContent||''}\t${cells[4]?.textContent||''}\n`;
+    });
+  });
+  if (!text.trim()) { showToast('⚠️ 无数据可复制'); _clearExportStatus(false); return; }
+  try { window.pywebview.api.copy_to_clipboard(text.trim()); showToast('✅ 报表文本已复制'); _clearExportStatus(true); }
+  catch (e) { showToast('⚠️ 复制失败'); _clearExportStatus(false); }
+}
+
+function exportMarkdown() {
+  const content = document.getElementById('reportContent');
+  if (getComputedStyle(content).display === 'none') { showToast('⚠️ 请先生成报表'); return; }
+  _showExportStatus('正在导出 Markdown...');
+  let md = '# DeskNotes 报表\n\n## 统计概览\n\n| 指标 | 数值 |\n|---|---|\n';
+  const pe = document.querySelector('.report-period');
+  if (pe) md += `| 周期 | ${pe.textContent} |\n`;
+  document.querySelectorAll('.stat-card').forEach(c => {
+    const l = c.querySelector('.stat-label')?.textContent||'';
+    const v = c.querySelector('.stat-value')?.textContent||'';
+    md += `| ${l} | ${v} |\n`;
+  });
+  md += '\n## 事项详情\n\n| # | 状态 | 标题 | 优先级 | 截止 |\n|---|---|---|---|---|\n';
+  document.querySelectorAll('.detail-table tbody tr').forEach(r => {
+    const cs = r.querySelectorAll('td');
+    md += `| ${cs[0]?.textContent||''} | ${cs[1]?.textContent||''} | ${cs[2]?.textContent||''} | ${cs[3]?.textContent||''} | ${cs[4]?.textContent||''} |\n`;
+  });
+  const safeName = (pe?.textContent || '报表').replace(/[\\/:*?"<>|]/g, '_').trim().slice(0, 60);
+  requestAnimationFrame(() => {
+  requestAnimationFrame(() => {
+  window.pywebview.api.save_text_file(md, `${safeName}.md`, 'Markdown 文件', 'md')
+    .then(r => {
+      const res = JSON.parse(r);
+      if (res.success) { showToast('✅ Markdown 已保存'); _clearExportStatus(true); }
+      else { showToast('⚠️ ' + (res.error || '保存失败')); _clearExportStatus(false); }
+    })
+    .catch(() => { showToast('⚠️ 导出失败'); _clearExportStatus(false); });
+  }); });
+}
+
+function exportHtml() {
+  const content = document.getElementById('reportContent');
+  if (getComputedStyle(content).display === 'none') { showToast('⚠️ 请先生成报表'); return; }
+  _showExportStatus('正在导出 HTML...');
+  const period = document.querySelector('.report-period')?.textContent || '报表';
+  const html = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escHtml(period)}</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, 'Segoe UI', sans-serif; background: #fff; color: #222; padding: 24px; }
+    h1 { font-size: 18px; margin-bottom: 16px; color: #333; }
+    .stats-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .stat-card { background: #f5f5f5; border-radius: 8px; padding: 10px 14px; min-width: 100px; }
+    .stat-label { font-size: 11px; color: #888; }
+    .stat-value { font-size: 20px; font-weight: 700; margin-top: 2px; }
+    .stat-value.total { color: #3b82f6; }
+    .stat-value.done { color: #22c55e; }
+    .stat-value.pending { color: #f59e0b; }
+    .stat-value.rate { color: #a855f7; }
+    .section-title { font-size: 14px; font-weight: 600; margin: 16px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #eee; }
+    .detail-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .detail-table th { background: #f5f5f5; padding: 6px 8px; text-align: left; font-weight: 600; color: #555; }
+    .detail-table td { padding: 5px 8px; border-bottom: 1px solid #eee; }
+    .trend-bar { display: flex; align-items: flex-end; gap: 3px; height: 60px; padding: 8px 0; }
+    .trend-item { flex: 1; display: flex; flex-direction: column; align-items: center; }
+    .trend-item .bar { width: 100%; border-radius: 3px 3px 0 0; opacity: 0.8; }
+    .trend-item .label { font-size: 8px; color: #999; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <h1>${escHtml(period)}</h1>
+  ${content.innerHTML}
+</body>
+</html>`;
+  const safeName = period.replace(/[\\/:*?"<>|]/g, '_').trim().slice(0, 60);
+  requestAnimationFrame(() => {
+  requestAnimationFrame(() => {
+  window.pywebview.api.save_text_file(html, `${safeName}.html`, 'HTML 文件', 'html')
+    .then(r => {
+      const res = JSON.parse(r);
+      if (res.success) { showToast('✅ HTML 已保存'); _clearExportStatus(true); }
+      else { showToast('⚠️ ' + (res.error || '保存失败')); _clearExportStatus(false); }
+    })
+    .catch(() => { showToast('⚠️ 导出失败'); _clearExportStatus(false); });
+  }); });
+}
+
+function exportCsv() {
+  const content = document.getElementById('reportContent');
+  if (getComputedStyle(content).display === 'none') { showToast('⚠️ 请先生成报表'); return; }
+  _showExportStatus('正在导出 CSV...');
+  const period = document.querySelector('.report-period')?.textContent || '报表';
+  let csv = `"DeskNotes 报表","${period}"\n\n`;
+  // Stat cards
+  csv += '统计概览\n';
+  document.querySelectorAll('.stat-card').forEach(c => {
+    const l = c.querySelector('.stat-label')?.textContent || '';
+    const v = c.querySelector('.stat-value')?.textContent || '';
+    csv += `"${l}","${v}"\n`;
+  });
+  csv += '\n';
+  // Detail tables
+  document.querySelectorAll('.detail-table').forEach(table => {
+    const caption = table.closest('.detail-section')?.querySelector('.detail-title')?.textContent || '事项';
+    csv += `${caption}\n`;
+    const rows = table.querySelectorAll('tr');
+    rows.forEach(r => {
+      const cells = r.querySelectorAll('th, td');
+      csv += Array.from(cells).map(c => `"${(c.textContent || '').replace(/"/g, '""')}"`).join(',') + '\n';
+    });
+    csv += '\n';
+  });
+  const safeName = period.replace(/[\\/:*?"<>|]/g, '_').trim().slice(0, 60);
+  requestAnimationFrame(() => {
+  requestAnimationFrame(() => {
+  window.pywebview.api.save_text_file(csv, `${safeName}.csv`, 'CSV 文件', 'csv')
+    .then(r => {
+      const res = JSON.parse(r);
+      if (res.success) { showToast('✅ CSV 已保存'); _clearExportStatus(true); }
+      else { showToast('⚠️ ' + (res.error || '保存失败')); _clearExportStatus(false); }
+    })
+    .catch(() => { showToast('⚠️ 导出失败'); _clearExportStatus(false); });
+  }); });
+}
+
+async function exportExcel() {
+  const content = document.getElementById('reportContent');
+  if (getComputedStyle(content).display === 'none') { showToast('⚠️ 请先生成报表'); return; }
+  _showExportStatus('正在导出 Excel...');
+  try {
+    const sd = document.getElementById('customStartDate')?.value || '';
+    const ed = document.getElementById('customEndDate')?.value || '';
+    let result;
+    if (currentReportType === 'custom' && sd && ed) {
+      result = await window.pywebview.api.save_excel_report('custom', sd, ed);
+    } else {
+      result = await window.pywebview.api.save_excel_report(currentReportType);
+    }
+    const data = JSON.parse(result);
+    if (!data.success) {
+      if (data.error !== '用户取消') { showToast('⚠️ ' + (data.error || '导出失败')); _clearExportStatus(false); }
+      else { showToast('⚠️ 用户取消'); _clearExportStatus(true); }
+      return;
+    }
+    showToast('✅ Excel 已保存');
+    _clearExportStatus(true);
+  } catch (e) { showToast('⚠️ 导出失败'); _clearExportStatus(false); }
+}
+
+function printReport() {
+  const content = document.getElementById('reportContent');
+  if (getComputedStyle(content).display === 'none') { showToast('⚠️ 请先生成报表'); return; }
+  _showExportStatus('正在准备打印...');
+  const period = document.querySelector('.report-period')?.textContent || 'DeskNotes 报表';
+  // Use hidden iframe instead of window.open (not supported in WebView2)
+  const iframe = document.createElement('iframe');
+  iframe.style.cssText = 'position:fixed;width:0;height:0;border:0;opacity:0;pointer-events:none';
+  iframe.title = 'print-frame';
+  document.body.appendChild(iframe);
+  const doc = iframe.contentDocument || iframe.contentWindow.document;
+  doc.open();
+  doc.write(`<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>${escHtml(period)}</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, 'Segoe UI', sans-serif; background: #fff; color: #222; padding: 24px; }
+    h1 { font-size: 18px; margin-bottom: 16px; color: #333; }
+    .stats-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .stat-card { background: #f5f5f5; border-radius: 8px; padding: 10px 14px; min-width: 100px; }
+    .stat-label { font-size: 11px; color: #888; }
+    .stat-value { font-size: 20px; font-weight: 700; margin-top: 2px; }
+    .stat-value.total { color: #3b82f6; }
+    .stat-value.done { color: #22c55e; }
+    .stat-value.pending { color: #f59e0b; }
+    .stat-value.rate { color: #a855f7; }
+    .section-title { font-size: 14px; font-weight: 600; margin: 16px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #eee; }
+    .detail-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .detail-table th { background: #f5f5f5; padding: 6px 8px; text-align: left; font-weight: 600; color: #555; }
+    .detail-table td { padding: 5px 8px; border-bottom: 1px solid #eee; }
+    .export-group { display: none; }
+    @media print { body { padding: 16px; } }
+  </style>
+</head>
+<body>
+  <h1>${escHtml(period)}</h1>
+  ${content.innerHTML}
+</body>
+</html>`);
+  doc.close();
+  // Wait for content to render, then print
+  setTimeout(() => {
+    try {
+      iframe.contentWindow.print();
+    } catch (e) {
+      showToast('⚠️ 打印失败');
+    }
+    // Remove iframe after print dialog closes (print is synchronous in WebView2)
+    setTimeout(() => { if (iframe.parentNode) iframe.parentNode.removeChild(iframe); }, 1000);
+    _clearExportStatus(true);
+  }, 200);
+}
+
+// ==================== TOAST (队列支持) ====================
+let _toastQueue = [];
+function showToast(msg) {
+  _toastQueue.push(msg);
+  if (_toastTimer) return;
+  _showNextToast();
+}
+function _showNextToast() {
+  if (_toastQueue.length === 0) { _toastTimer = null; return; }
+  const msg = _toastQueue.shift();
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  _toastTimer = setTimeout(() => {
+    el.classList.remove('show');
+    _toastTimer = setTimeout(_showNextToast, 100);
+  }, 1800);
+}
+
+// ==================== KEYBOARD ====================
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') { closeTopModal(); }
+  if (e.altKey && ['1','2','3'].includes(e.key)) {
+    e.preventDefault();
+    switchTab(['account','todo','report'][parseInt(e.key)-1]);
+  }
+});
+
+function closeTopModal() {
+  // Find the topmost visible overlay
+  const overlays = ['#closeChoice','#popconfirm','#helpOverlay','#attachModal','#ocrResultModal','#accountModal','#todoModal'];
+  for (const sel of overlays) {
+    const el = document.querySelector(sel);
+    if (el && el.classList.contains('show')) { el.classList.remove('show'); return; }
+  }
+}
+
+// ==================== CLICK OUTSIDE ====================
+// 已移除：点击 modal 空白位置不再自动关闭，避免丢失输入
+// 请使用取消按钮或 ESC 键关闭
+
+// ==================== UTILITIES: PIN, COLORS, LOGS, BACKUP ====================
+
+async function togglePin() {
+  try {
+    const result = await window.pywebview.api.toggle_on_top();
+    const data = JSON.parse(result);
+    if (data.success) {
+      const btn = document.getElementById('pinBtn');
+      btn.classList.toggle('active', data.on_top);
+      btn.textContent = data.on_top ? '📍' : '📌';
+      showToast(data.on_top ? '📍 窗口已置顶' : '📌 取消置顶');
+    }
+  } catch (e) { showToast('⚠️ 操作失败'); }
+}
+
+async function toggleLock() {
+  try {
+    const result = await window.pywebview.api.toggle_lock();
+    const data = JSON.parse(result);
+    if (data.success) {
+      _windowLocked = data.locked;
+      const btn = document.getElementById('lockBtn');
+      btn.classList.toggle('active', data.locked);
+      btn.textContent = data.locked ? '🔒' : '🔓';
+      showToast(data.locked ? '🔒 窗口已固定' : '🔓 取消固定');
+    }
+  } catch (e) { showToast('⚠️ 操作失败'); }
+}
+
+async function setTheme(theme, el) {
+  try {
+    const color = theme === 'light' ? '#f5f5f5' : '#0f0f1a';
+    await window.pywebview.api.set_bg_color(theme);
+    document.body.classList.toggle('theme-white', theme === 'light');
+    document.body.style.background = color;
+    // Update chunk loader and progress status colors for current theme
+    const chunkColor = theme === 'light' ? 'rgba(0,0,0,0.30)' : 'rgba(255,255,255,0.25)';
+    document.querySelectorAll('.chunk-loader, .progress-status').forEach(el => el.style.color = chunkColor);
+    document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+    el.classList.add('active');
+  } catch (e) { showToast('⚠️ 设置失败'); }
+}
+
+async function openLogFile() {
+  try {
+    const result = await window.pywebview.api.open_log_file();
+    const data = JSON.parse(result);
+    if (!data.success) showToast('⚠️ 日志文件不存在');
+  } catch (e) { showToast('⚠️ 无法打开日志'); }
+}
+
+async function exportBackup() {
+  const area = document.getElementById('globalProgressArea');
+  const fill = document.getElementById('globalProgressFill');
+  const st = document.getElementById('globalProgressStatus');
+  if (area) area.style.display = '';
+  if (fill) { fill.style.width = '0%'; fill.classList.add('running'); }
+  if (st) { st.textContent = '⏳ 正在导出备份...'; st.style.display = ''; }
+  // 确保 UI 重绘后再调用阻塞的本地对话框
+  await new Promise(r => requestAnimationFrame(r));
+  try {
+    const result = await window.pywebview.api.save_backup_dialog();
+    const data = JSON.parse(result);
+    if (fill) fill.classList.remove('running');
+    if (!data.success) {
+      if (data.error !== '用户取消') showToast('⚠️ ' + (data.error || '导出失败'));
+      if (st) st.textContent = '⚠️ 导出失败';
+      if (area) setTimeout(() => area.style.display = 'none', 2000);
+      return;
+    }
+    if (fill) fill.style.width = '100%';
+    if (st) st.textContent = '✅ 备份已保存';
+    showToast('✅ 备份已保存');
+    if (area) setTimeout(() => { area.style.display = 'none'; if (st) st.textContent = ''; }, 1500);
+  } catch (e) {
+    if (fill) fill.classList.remove('running');
+    showToast('⚠️ 导出失败: ' + e.message);
+    if (st) st.textContent = '⚠️ 导出失败';
+    if (area) setTimeout(() => area.style.display = 'none', 2000);
+  }
+}
+
+async function importBackup() {
+  if (!confirm('⚠️ 恢复备份将与现有数据合并，重复的账号(同名平台+用户名)和待办(同标题+创建时间)将自动跳过。确定继续？')) return;
+  const area = document.getElementById('globalProgressArea');
+  const fill = document.getElementById('globalProgressFill');
+  const st = document.getElementById('globalProgressStatus');
+  if (area) area.style.display = '';
+  if (fill) { fill.style.width = '0%'; fill.classList.add('running'); }
+  if (st) { st.textContent = '⏳ 正在导入备份...'; st.style.display = ''; }
+  // 确保 UI 重绘后再调用阻塞的本地对话框
+  await new Promise(r => requestAnimationFrame(r));
+  try {
+    const result = await window.pywebview.api.import_backup_dialog();
+    const data = JSON.parse(result);
+    if (fill) fill.classList.remove('running');
+    if (!data.success) {
+      if (data.error !== '用户取消') showToast('⚠️ ' + (data.error || '导入失败'));
+      if (st) st.textContent = '⚠️ 导入失败';
+      if (area) setTimeout(() => area.style.display = 'none', 2000);
+      return;
+    }
+    if (fill) fill.style.width = '100%';
+    const added = (data.accounts_added || 0) + (data.todos_added || 0);
+    const skipped = (data.accounts_skipped || 0) + (data.todos_skipped || 0);
+    const msg = `✅ 导入完成：新增 ${added} 条，跳过 ${skipped} 条重复`;
+    if (st) st.textContent = msg;
+    showToast(msg);
+    // Merge imported data into cache without re-fetching
+    if (data.imported_accounts) {
+      for (const a of data.imported_accounts) _accountsCache.push(a);
+    }
+    if (data.imported_todos) {
+      for (const t of data.imported_todos) _todosCache.push(t);
+    }
+    // Re-render from cache
+    const searchVal = document.getElementById('accountSearch').value;
+    if (searchVal) {
+      renderAccounts(_accountsCache.filter(a =>
+        a.platform.includes(searchVal) || a.username.includes(searchVal)
+      ));
+    } else {
+      renderAccounts(_accountsCache);
+    }
+    renderTodos(_todosCache);
+    _refreshReportIfActive();
+    if (area) setTimeout(() => { area.style.display = 'none'; if (st) st.textContent = ''; }, 3000);
+  } catch (e) {
+    if (fill) fill.classList.remove('running');
+    showToast('⚠️ 导入失败: ' + e.message);
+    if (st) st.textContent = '⚠️ 导入失败';
+    if (area) setTimeout(() => area.style.display = 'none', 2000);
+  }
+}
+
+// ==================== ATTACHMENTS ====================
+let _attachContext = null;  // { type: 'account'|'todo', id: number }
+
+/** Check if a filename has an image extension supported by OCR */
+function _isImageFile(filename) {
+  return /\.(png|jpe?g|gif|bmp|tiff?|webp)$/i.test(filename);
+}
+
+function closeAttachModal() {
+  document.getElementById('attachModal').classList.remove('show');
+  document.getElementById('ocrResult').style.display = 'none';
+  _attachContext = null;
+}
+
+async function openAttachmentModal(type, id) {
+  _attachContext = { type, id };
+  document.getElementById('attachModalTitle').textContent = type === 'account' ? '📎 账号附件' : '📎 待办附件';
+  document.getElementById('attachModal').classList.add('show');
+  // Show OCR button only for todo attachments
+  document.getElementById('ocrBtn').style.display = type === 'todo' ? 'inline-block' : 'none';
+  document.getElementById('ocrResult').style.display = 'none';
+  document.getElementById('ocrResult').textContent = '';
+  await loadAttachments();
+}
+
+async function loadAttachments() {
+  if (!_attachContext) return;
+  const { type, id } = _attachContext;
+  const listEl = document.getElementById('attachFileList');
+  try {
+    const result = await window.pywebview.api.get_attachments(
+      type === 'account' ? id : 0,
+      type === 'todo' ? id : 0,
+    );
+    const files = JSON.parse(result);
+    if (files.length === 0) {
+      listEl.innerHTML = '<div class="attach-empty">暂无文件，点击「上传」添加</div>';
+      return;
+    }
+    listEl.innerHTML = files.map(f => {
+      const s = f.file_size;
+      const sizeStr = s > 1048576 ? (s / 1048576).toFixed(1) + 'MB' : s > 1024 ? Math.round(s / 1024) + 'KB' : s + 'B';
+      return `<div class="attach-file-item" data-id="${f.id}">
+        <span class="attach-file-icon">📄</span>
+        <span class="attach-file-name" title="${escHtml(f.filename)}">${escHtml(f.filename)}</span>
+        <span class="attach-file-size">${sizeStr}</span>
+        <span class="attach-file-actions">
+          ${_isImageFile(f.filename) ? `<button class="icon-btn icon-btn-ocr" onclick="recognizeAttachment(${f.id})" title="识别图片文字">🔍</button>` : ''}
+          <button class="icon-btn" onclick="openAttachmentFile(${f.id})" title="打开">📂</button>
+          <button class="icon-btn icon-btn-delete" onclick="deleteAttachmentFile(${f.id})" title="删除">🗑</button>
+        </span>
+      </div>`;
+    }).join('');
+  } catch (e) { showToast('⚠️ 加载附件失败'); }
+}
+
+async function uploadAttachment() {
+  if (!_attachContext) return;
+  const { type, id } = _attachContext;
+  try {
+    const result = await window.pywebview.api.upload_attachment(
+      type === 'account' ? id : 0, type === 'todo' ? id : 0,
+    );
+    const data = JSON.parse(result);
+    if (!data.success) {
+      if (data.error !== '用户取消') showToast('⚠️ ' + (data.error || '上传失败'));
+      return;
+    }
+    showToast('✅ 文件已上传');
+    await loadAttachments();
+    if (type === 'account') loadAccounts(document.getElementById('accountSearch').value);
+  } catch (e) { showToast('⚠️ 上传失败: ' + e.message); }
+}
+
+async function openAttachmentFile(id) {
+  try {
+    const result = await window.pywebview.api.open_attachment(id);
+    const data = JSON.parse(result);
+    if (!data.success) { showToast('⚠️ ' + (data.error || '打开失败')); return; }
+    showToast('📂 文件已打开');
+  } catch (e) { showToast('⚠️ 打开失败'); }
+}
+
+async function deleteAttachmentFile(id) {
+  if (!confirm('确定要删除这个文件吗？')) return;
+  try {
+    const result = await window.pywebview.api.delete_attachment(id);
+    const data = JSON.parse(result);
+    if (!data.success) { showToast('⚠️ 删除失败'); return; }
+    showToast('🗑️ 文件已删除');
+    await loadAttachments();
+    if (_attachContext && _attachContext.type === 'account')
+      loadAccounts(document.getElementById('accountSearch').value);
+  } catch (e) { showToast('⚠️ 删除失败'); }
+}
+
+async function recognizeAttachment(attachId) {
+  const resultEl = document.getElementById('ocrResult');
+  // If no file ID given, find the first image file in the list
+  let attachEl;
+  if (attachId) {
+    attachEl = document.querySelector('#attachFileList .attach-file-item[data-id="' + attachId + '"]');
+  } else {
+    // From the top-level button: OCR the first image file
+    const ocrBtn = document.querySelector('#attachFileList .icon-btn-ocr');
+    attachEl = ocrBtn ? ocrBtn.closest('.attach-file-item') : null;
+  }
+  if (!attachEl) { showToast('⚠️ ' + (attachId ? '未找到该文件' : '没有可识别的图片文件')); return; }
+  if (!attachId) attachId = parseInt(attachEl.dataset.id);
+  const fileName = attachEl.querySelector('.attach-file-name')?.textContent || '图片';
+  resultEl.style.display = 'block';
+  resultEl.innerHTML = '⏳ 正在识别 <strong>' + escHtml(fileName) + '</strong> ...';
+  try {
+    const result = await window.pywebview.api.recognize_image(attachId);
+    const data = JSON.parse(result);
+    if (!data.success) {
+      resultEl.innerHTML = '<div style="font-size:11px;color:rgba(255,255,255,0.35);margin-bottom:4px">📄 ' + escHtml(fileName) + '</div>⚠️ ' + (data.error || '识别失败');
+      return;
+    }
+    // Close loading state, open result modal
+    resultEl.style.display = 'none';
+    showOcrResultModal(data.text, fileName);
+    showToast('✅ 识别完成');
+  } catch (e) { resultEl.innerHTML = '⚠️ 识别失败: ' + e.message; }
+}
+
+function showOcrResultModal(text, fileName) {
+  document.getElementById('ocrResultModalTitle').textContent = '📝 识别结果';
+  document.getElementById('ocrResultFileLabel').textContent = '📄 ' + fileName;
+  document.getElementById('ocrResultContent').textContent = text;
+  document.getElementById('ocrCopyBtn').textContent = '📋 复制';
+  document.getElementById('ocrResultModal').classList.add('show');
+}
+
+function closeOcrResultModal() {
+  document.getElementById('ocrResultModal').classList.remove('show');
+}
+
+function copyOcrResult() {
+  const text = document.getElementById('ocrResultContent').textContent;
+  if (!text) return;
+  try {
+    // Use modern clipboard API, fallback to execCommand
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function() {
+        document.getElementById('ocrCopyBtn').textContent = '✅ 已复制';
+        setTimeout(function() { document.getElementById('ocrCopyBtn').textContent = '📋 复制'; }, 2000);
+      }, function() {
+        _fallbackCopy(text);
+      });
+    } else {
+      _fallbackCopy(text);
+    }
+  } catch (e) { _fallbackCopy(text); }
+}
+
+function _fallbackCopy(text) {
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    document.getElementById('ocrCopyBtn').textContent = '✅ 已复制';
+    setTimeout(function() { document.getElementById('ocrCopyBtn').textContent = '📋 复制'; }, 2000);
+  } catch (e) { showToast('⚠️ 复制失败'); }
+  document.body.removeChild(ta);
+}
+
+// ==================== CLOSE DIALOG ====================
+function showCloseDialog() {
+  document.getElementById('closeChoice').classList.add('show');
+}
+function hideCloseDialog() {
+  document.getElementById('closeChoice').classList.remove('show');
+}
+function closeToTray() {
+  document.getElementById('mainWindow').classList.add('fade-out');
+  setTimeout(() => {
+    hideCloseDialog();
+    window.pywebview.api.hide_to_tray();
+    setTimeout(() => document.getElementById('mainWindow').classList.remove('fade-out'), 50);
+  }, 280);
+}
+function closeAndExit() {
+  document.getElementById('mainWindow').classList.add('fade-out');
+  setTimeout(() => {
+    hideCloseDialog();
+    window.pywebview.api.close_window();
+  }, 280);
+}
+
+let _minimizing = false;
+
+function minimizeWithAnimation() {
+  if (_minimizing) return;
+  _minimizing = true;
+  document.getElementById('mainWindow').classList.add('fade-out');
+  setTimeout(() => {
+    window.pywebview.api.minimize_window();
+    _minimizing = false;
+    setTimeout(() => document.getElementById('mainWindow').classList.remove('fade-out'), 50);
+  }, 250);
+}
+
+function openHelp() {
+  document.getElementById('helpOverlay').classList.add('show');
+}
+function closeHelp(e) {
+  if (e && e.target !== e.currentTarget) return;
+  document.getElementById('helpOverlay').classList.remove('show');
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ==================== TODO DRAG-TO-REORDER ====================
+let _dragSrcId = null;
+
+function _setupDragDrop() {
+  const list = document.getElementById('todoList');
+  if (!list) return;
+  // Remove old listeners to avoid duplicates
+  list.removeEventListener('dragstart', _onDragStart);
+  list.removeEventListener('dragover', _onDragOver);
+  list.removeEventListener('drop', _onDrop);
+  list.removeEventListener('dragend', _onDragEnd);
+  list.addEventListener('dragstart', _onDragStart);
+  list.addEventListener('dragover', _onDragOver);
+  list.addEventListener('drop', _onDrop);
+  list.addEventListener('dragend', _onDragEnd);
+  list.addEventListener('dblclick', _onDblClickDue);
+}
+
+function _onDragStart(e) {
+  const item = e.target.closest('.todo-item');
+  if (!item) return;
+  _dragSrcId = parseInt(item.dataset.id);
+  item.classList.add('drag-start', 'dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', String(_dragSrcId));
+}
+
+function _onDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  const item = e.target.closest('.todo-item');
+  if (!item || !_dragSrcId) return;
+  const targetId = parseInt(item.dataset.id);
+  if (targetId === _dragSrcId) return;
+  // Only allow reorder within same completed group
+  const srcTodo = _todosCache.find(t => t.id === _dragSrcId);
+  const dstTodo = _todosCache.find(t => t.id === targetId);
+  if (!srcTodo || !dstTodo) return;
+  function _getTodoGroup(t) { return t.status === 'in_progress' ? 0 : t.status === 'completed' ? 2 : 1; }
+  if (_getTodoGroup(srcTodo) !== _getTodoGroup(dstTodo)) return;
+  // Remove previous drag-over
+  document.querySelectorAll('.todo-item.drag-over').forEach(el => el.classList.remove('drag-over'));
+  item.classList.add('drag-over');
+}
+
+function _onDrop(e) {
+  e.preventDefault();
+  const item = e.target.closest('.todo-item');
+  if (!item || !_dragSrcId) return;
+  const targetId = parseInt(item.dataset.id);
+  if (targetId === _dragSrcId) return;
+  // Build the new order
+  const srcTodo = _todosCache.find(t => t.id === _dragSrcId);
+  const dstTodo = _todosCache.find(t => t.id === targetId);
+  if (!srcTodo || !dstTodo) return;
+  function _getTodoGroup(t) { return t.status === 'in_progress' ? 0 : t.status === 'completed' ? 2 : 1; }
+  if (_getTodoGroup(srcTodo) !== _getTodoGroup(dstTodo)) return;
+  // Get all items in this completed group, reorder them
+  const isCompleted = srcTodo.completed;
+  const groupIds = _todosCache
+    .filter(t => t.completed === isCompleted)
+    .map(t => t.id);
+  const srcIdx = groupIds.indexOf(_dragSrcId);
+  const dstIdx = groupIds.indexOf(targetId);
+  if (srcIdx < 0 || dstIdx < 0) return;
+  // Remove src and insert at dst position
+  groupIds.splice(srcIdx, 1);
+  groupIds.splice(dstIdx, 0, _dragSrcId);
+  // Call backend to persist
+  _persistReorder(groupIds);
+}
+
+function _onDragEnd(e) {
+  document.querySelectorAll('.todo-item.drag-start, .todo-item.drag-over, .todo-item.dragging')
+    .forEach(el => el.classList.remove('drag-start', 'drag-over', 'dragging'));
+  _dragSrcId = null;
+}
+
+function _onDblClickDue(e) {
+  const span = e.target.closest('.todo-col-due');
+  if (!span) return;
+  const item = span.closest('.todo-item');
+  if (!item) return;
+  const id = parseInt(item.dataset.id);
+  if (!id) return;
+  e.stopPropagation();
+  const t = _todosCache.find(x => x.id === id);
+  if (!t) return;
+  const inp = document.createElement('input');
+  inp.type = 'date';
+  inp.value = t.due_date || '';
+  inp.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9999;width:200px;height:30px;font-size:14px;background:#fff;color:#000;border:1px solid #888;border-radius:4px;padding:4px;';
+  document.body.appendChild(inp);
+  inp.addEventListener('change', async function onChange() {
+    inp.removeEventListener('change', onChange);
+    const newDate = inp.value || null;
+    try {
+      const r = await window.pywebview.api.update_todo(id, JSON.stringify({
+        title: t.title, description: t.description || '',
+        priority: t.priority, due_date: newDate,
+      }));
+      const d = JSON.parse(r);
+      if (d.success) {
+        t.due_date = newDate;
+        renderTodos(_todosCache);
+        _refreshReportIfActive();
+      } else showToast('⚠️ ' + (d.error || '更新失败'));
+    } catch(e) { showToast('⚠️ 更新失败'); }
+    if (document.body.contains(inp)) document.body.removeChild(inp);
+  });
+  inp.addEventListener('blur', function() {
+    setTimeout(() => { if (document.body.contains(inp)) document.body.removeChild(inp); }, 300);
+  });
+  try { inp.showPicker(); } catch(e) { inp.focus(); }
+}
+
+async function _persistReorder(orderedIds) {
+  try {
+    const result = await window.pywebview.api.reorder_todos(JSON.stringify(orderedIds));
+    const data = JSON.parse(result);
+    if (!data.success) throw new Error(data.error || 'Reorder failed');
+    // Reload to get server-verified order
+    loadTodos(document.getElementById('todoSearch').value);
+  } catch (e) {
+    showToast('⚠️ 排序保存失败');
+    loadTodos(document.getElementById('todoSearch').value);
+  }
+}
+
+// ==================== WINDOW DRAG (手动拖拽，兼容锁定位) ====================
+(function() {
+  let dragging = false, sx = 0, sy = 0, wx = 0, wy = 0;
+  const bar = document.getElementById('dragBar');
+  if (!bar) return;
+
+  bar.addEventListener('mousedown', function(e) {
+    if (e.target.closest('button')) return;
+    if (_windowLocked) return;
+    dragging = true;
+    sx = e.screenX; sy = e.screenY;
+    wx = window.screenX || 0; wy = window.screenY || 0;
+    window.pywebview.api.set_dragging(true);
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', function(e) {
+    if (!dragging) return;
+    window.pywebview.api.move_window(wx + e.screenX - sx, wy + e.screenY - sy);
+  });
+
+  document.addEventListener('mouseup', function() {
+    if (dragging) {
+      dragging = false;
+      window.pywebview.api.set_dragging(false);
+    }
+  });
+})();
+
+// ==================== WINDOW RESIZE (四角拖拽手柄) ====================
+(function() {
+  let resizing = false;
+  let startSX, startSY, startW, startH, startWX, startWY;
+  let rafId = null;
+  let corner = '';  // 'br' | 'bl' | 'tr' | 'tl'
+  let lastSX = 0, lastSY = 0;  // latest screen mouse position for rAF
+  const MIN_W = 520, MIN_H = 500;
+
+  document.addEventListener('mousedown', function(e) {
+    const handle = e.target.closest('.resize-handle');
+    if (!handle) return;
+    resizing = true;
+    // Use screenX/screenY (absolute) — not clientX/Y (viewport-relative)
+    startSX = lastSX = e.screenX;
+    startSY = lastSY = e.screenY;
+    startW = document.body.clientWidth;
+    startH = document.body.clientHeight;
+    startWX = window.screenX || 0;
+    startWY = window.screenY || 0;
+    if (handle.classList.contains('br')) corner = 'br';
+    else if (handle.classList.contains('bl')) corner = 'bl';
+    else if (handle.classList.contains('tr')) corner = 'tr';
+    else if (handle.classList.contains('tl')) corner = 'tl';
+    else corner = 'br';
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', function(e) {
+    if (!resizing) return;
+    lastSX = e.screenX;
+    lastSY = e.screenY;
+    if (rafId) return;
+    rafId = requestAnimationFrame(function() {
+      rafId = null;
+      const dx = lastSX - startSX;
+      const dy = lastSY - startSY;
+      let newW, newH, newX, newY;
+
+      switch (corner) {
+        case 'bl':
+          newW = Math.max(MIN_W, startW - dx);
+          newH = Math.max(MIN_H, startH + dy);
+          newX = startWX + (startW - newW);
+          window.pywebview.api.resize_window(Math.round(newW), Math.round(newH), Math.round(newX), startWY);
+          break;
+        case 'tr':
+          newW = Math.max(MIN_W, startW + dx);
+          newH = Math.max(MIN_H, startH - dy);
+          newY = startWY + (startH - newH);
+          window.pywebview.api.resize_window(Math.round(newW), Math.round(newH), startWX, Math.round(newY));
+          break;
+        case 'tl':
+          newW = Math.max(MIN_W, startW - dx);
+          newH = Math.max(MIN_H, startH - dy);
+          newX = startWX + (startW - newW);
+          newY = startWY + (startH - newH);
+          window.pywebview.api.resize_window(Math.round(newW), Math.round(newH), Math.round(newX), Math.round(newY));
+          break;
+        default: // 'br'
+          newW = Math.max(MIN_W, startW + dx);
+          newH = Math.max(MIN_H, startH + dy);
+          window.pywebview.api.resize_window(Math.round(newW), Math.round(newH));
+          break;
+      }
+    });
+  });
+
+  document.addEventListener('mouseup', function() {
+    if (resizing) {
+      resizing = false;
+      corner = '';
+    }
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  });
+})();
+
+// ==================== START ====================
+// Wait for pywebview JS bridge to be injected before initializing
+(function tryInit() {
+  if (typeof window.pywebview !== 'undefined' && window.pywebview.api) {
+    // If Python has already injected cached data, render it directly
+    if (window._accountsCache && typeof renderAccounts === 'function') {
+      document.getElementById('loginScreen').style.display = 'none';
+      try {
+        renderAccounts(window._accountsCache);
+        renderTodos(window._todosCache);
+        document.getElementById('statusText').textContent = '已就职';
+      } catch(e) {
+        console.error('tryInit render error:',e);
+        document.getElementById('statusText').textContent = '渲染错误';
+      }
+      var sp = document.getElementById('startupSplash');
+      if (sp) { sp.classList.add('fade-out'); setTimeout(function() { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 600); }
+      return;
+    }
+    // pywebview ready, no cached data — start initApp
+    if (typeof initApp === 'function') initApp();
+  } else {
+    setTimeout(tryInit, 100);
+  }
+})();
+// Fallback: still try on pywebviewready
+window.addEventListener('pywebviewready', function() {
+  if (typeof initApp === 'function') initApp();
+});
+// Safety timeout: if all else fails and login screen still visible, try init after 5s
+setTimeout(() => {
+  var ls = document.getElementById('loginScreen');
+  if (ls && ls.style.display !== 'none' && typeof initApp === 'function') {
+    initApp();
+    // Force login screen visible if still hidden after init
+    setTimeout(() => {
+      if (ls && ls.style.display === 'none' && document.getElementById('startupSplash')) {
+        ls.style.display = 'flex';
+      }
+    }, 2000);
+  }
+}, 5000);
+// Force-hide splash after 30 seconds even if init hangs (show error on splash)
+setTimeout(() => {
+  const ss = document.getElementById('splashStatus');
+  if (ss) {
+    ss.textContent = '加载超时，请检查日志或重新启动';
+  }
+  setTimeout(hideSplash, 3000);
+}, 30000);
+
+// ==================== KNOWLEDGE BASE ====================
+let _knowledgeCurrentParent = 0;
+let _knowledgeEditingId = null;
+let _knowledgeEditFormat = 'md';
+
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+async function loadKnowledgeTree() {
+  const container = document.getElementById('knowledgeTreeItems');
+  try {
+    const result = await window.pywebview.api.get_knowledge_tree();
+    const tree = JSON.parse(result);
+    container.innerHTML = buildTreeHTML(tree);
+  } catch(e) { container.innerHTML = '<div style="padding:8px;font-size:12px;color:rgba(255,255,255,0.3)">加载失败</div>'; }
+}
+
+function buildTreeHTML(nodes, depth) {
+  depth = depth || 0; let html = '';
+  for (const node of nodes) {
+    html += '<div><div class="knowledge-tree-item" onclick="selectKnowledgeFolder(' + node.id + ', this)">📁 ' + node.title + '</div>';
+    if (node.children && node.children.length > 0) html += '<div style="padding-left:16px">' + buildTreeHTML(node.children, depth + 1) + '</div>';
+    html += '</div>';
+  }
+  return html;
+}
+
+function selectKnowledgeFolder(id, el) {
+  document.querySelectorAll('.knowledge-tree-item').forEach(e => e.classList.remove('active'));
+  if (el) el.classList.add('active');
+  _knowledgeCurrentParent = id;
+  document.getElementById('knowledgeBackBtn').style.display = id === 0 ? 'none' : '';
+  loadKnowledgeDocs(id, document.getElementById('knowledgeSearch').value);
+}
+
+function backToKnowledgeRoot() {
+  selectKnowledgeFolder(0, null);
+}
+
+function fnKbDate(s) { if (!s) return ''; var m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/); return m ? m[2]+'-'+m[3]+' '+m[4]+':'+m[5] : s; }
+
+async function loadKnowledgeDocs(parentId, filterText) {
+  try {
+    const result = await window.pywebview.api.get_knowledge_docs(parentId || 0, filterText || '');
+    const docs = JSON.parse(result);
+    document.getElementById('knowledgeEditor').style.display = 'none'; _knowledgeEditingId = null;
+    const empty = document.getElementById('knowledgeEmpty');
+    const table = document.getElementById('knowledgeTableContainer');
+    const body = document.getElementById('knowledgeBody');
+    if (!docs || docs.length === 0) { empty.style.display = ''; table.style.display = 'none'; document.getElementById('knowledgeFooter').textContent = '共 0 篇文档'; return; }
+    empty.style.display = 'none'; table.style.display = '';
+    body.innerHTML = docs.map(d => '<tr><td class="cell-platform" style="cursor:pointer" onclick="openKnowledgeEditor(' + d.id + ')">📄 ' + (d.title||'') + ' <span style="font-size:10px;color:rgba(255,255,255,0.3)">(' + ((d.file_format||'md') === 'txt' ? '.txt' : (d.file_format||'md') === 'docx' ? '.docx' : '.md') + ')</span></td><td><span class="tag">' + (d.tags||'') + '</span></td><td style="font-family:monospace;font-size:12px;white-space:nowrap;overflow:visible">' + fnKbDate(d.created_at) + '</td><td style="font-family:monospace;font-size:12px;white-space:nowrap;overflow:visible">' + fnKbDate(d.updated_at) + '</td><td style="white-space:nowrap">'
+      + '<button class="icon-btn" onclick="exportKnowledgeDoc(\'' + (d.file_format||'md') + '\',' + d.id + ')" title="导出">📄</button>'
+      + '<button class="icon-btn" onclick="deleteKnowledgeDoc(' + d.id + ')" title="删除">🗑️</button>'
+      + '</td></tr>').join('');
+    document.getElementById('knowledgeFooter').textContent = '共 ' + docs.length + ' 篇文档';
+  } catch(e) { showToast('⚠️ 加载文档失败'); }
+}
+
+async function openKnowledgeEditor(id, maximized) {
+  try {
+    const result = await window.pywebview.api.get_knowledge_doc(id);
+    const data = JSON.parse(result);
+    if (!data.success) { showToast('⚠️ ' + (data.error || '加载失败')); return; }
+    _knowledgeEditingId = id;
+    _knowledgeEditFormat = data.file_format || 'md';
+    document.getElementById('knowledgeEmpty').style.display = 'none';
+    document.getElementById('knowledgeTableContainer').style.display = 'none';
+    document.getElementById('knowledgeEditor').style.display = '';
+    document.getElementById('knowledgeEditorTitle').textContent = '编辑: ' + data.title;
+    document.getElementById('knowledgeEditTitle').value = data.title;
+    document.getElementById('knowledgeEditContent').value = data.content || '';
+    // Show/hide preview based on format
+    var prev = document.getElementById('knowledgeEditPreview');
+    if (prev) prev.style.display = _knowledgeEditFormat === 'md' ? '' : 'none';
+    var ph = _knowledgeEditFormat === 'md' ? '在此编写 Markdown 内容...' : _knowledgeEditFormat === 'txt' ? '在此编写纯文本内容...' : '在此编写文档内容（支持 Markdown 语法，导出为 .docx）';
+    document.getElementById('knowledgeEditContent').placeholder = ph;
+    updateKnowledgePreview();
+    if (maximized) {
+      document.body.classList.add('knowledge-maximized');
+      document.getElementById('knowledgeMaximizeBtn').textContent = '⛶';
+    }
+  } catch(e) { showToast('⚠️ 加载文档失败'); }
+}
+
+function closeKnowledgeEditor() {
+  _knowledgeEditingId = null;
+  document.getElementById('knowledgeEditor').style.display = 'none';
+  loadKnowledgeDocs(_knowledgeCurrentParent, document.getElementById('knowledgeSearch').value);
+  document.body.classList.remove('knowledge-maximized');
+}
+
+function toggleKnowledgeMaximize() {
+  const btn = document.getElementById('knowledgeMaximizeBtn');
+  if (document.body.classList.contains('knowledge-maximized')) {
+    document.body.classList.remove('knowledge-maximized');
+    btn.textContent = '⛶';
+  } else {
+    document.body.classList.add('knowledge-maximized');
+    btn.textContent = '⤡';
+  }
+}
+
+function updateKnowledgePreview() {
+  const text = document.getElementById('knowledgeEditContent').value;
+  let html = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/^### (.+)$/gm,'<h3>$1</h3>').replace(/^## (.+)$/gm,'<h2>$1</h2>').replace(/^# (.+)$/gm,'<h1>$1</h1>')
+    .replace(/^> (.+)$/gm,'<blockquote>$1</blockquote>').replace(/\`([^\`]+)\`/g,'<code>$1</code>')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/^- (.+)$/gm,'<li>$1</li>').replace(/\[(.+?)\]\((.+?)\)/g,'<a href="$2">$1</a>')
+    .replace(/^---$/gm,'<hr>').replace(/\`\`\`([\s\S]*?)\`\`\`/g,'<pre><code>$1</code></pre>')
+    .replace(/\n\n/g,'</p><p>').replace(/\n/g,'<br>');
+  document.getElementById('knowledgeEditPreview').innerHTML = '<p>' + html + '</p>';
+}
+if (document.getElementById('knowledgeEditContent')) {
+  document.getElementById('knowledgeEditContent').addEventListener('input', updateKnowledgePreview);
+}
+
+async function saveKnowledgeDoc() {
+  const title = document.getElementById('knowledgeEditTitle').value.trim();
+  if (!title) { showToast('⚠️ 标题不能为空'); return; }
+  try {
+    await window.pywebview.api.update_knowledge(_knowledgeEditingId, JSON.stringify({title: title, content: document.getElementById('knowledgeEditContent').value, file_format: _knowledgeEditFormat}));
+    showToast('✅ 保存成功'); closeKnowledgeEditor();
+  } catch(e) { showToast('⚠️ 保存失败'); }
+}
+
+async function openKnowledgeModal() {
+  await populateKnowledgeFolderSelect('knowledgeParent');
+  document.getElementById('knowledgeTitle').value = '';
+  document.getElementById('knowledgeTags').value = '';
+  document.getElementById('knowledgeParent').value = _knowledgeCurrentParent || '';
+  document.getElementById('knowledgeModal').classList.add('show');
+}
+
+async function openKnowledgeFolderModal() {
+  await populateKnowledgeFolderSelect('knowledgeFolderParent');
+  document.getElementById('knowledgeFolderName').value = '';
+  document.getElementById('knowledgeFolderParent').value = _knowledgeCurrentParent || '';
+  document.getElementById('knowledgeFolderModal').classList.add('show');
+}
+
+async function populateKnowledgeFolderSelect(selectId) {
+  const select = document.getElementById(selectId);
+  select.innerHTML = '<option value="">根目录</option>';
+  try {
+    const result = await window.pywebview.api.get_knowledge_tree();
+    const tree = JSON.parse(result);
+    (function addOpts(nodes, prefix) {
+      for (const n of nodes) {
+        const o = document.createElement('option'); o.value = n.id; o.textContent = prefix + n.title; select.appendChild(o);
+        if (n.children && n.children.length > 0) addOpts(n.children, prefix + '── ');
+      }
+    })(tree, '');
+  } catch(e) {}
+}
+
+async function confirmCreateKnowledge() {
+  const title = document.getElementById('knowledgeTitle').value.trim();
+  if (!title) { showToast('⚠️ 标题不能为空'); return; }
+  const pid = document.getElementById('knowledgeParent').value;
+  try {
+    await window.pywebview.api.create_knowledge(JSON.stringify({title: title, parent_id: pid ? parseInt(pid) : null, tags: document.getElementById('knowledgeTags').value, is_folder: false}));
+    showToast('✅ 文档创建成功'); closeModal('knowledgeModal'); loadKnowledgeDocs(_knowledgeCurrentParent, document.getElementById('knowledgeSearch').value);
+  } catch(e) { showToast('⚠️ 创建失败'); }
+}
+
+async function confirmCreateKnowledgeFolder() {
+  const title = document.getElementById('knowledgeFolderName').value.trim();
+  if (!title) { showToast('⚠️ 名称不能为空'); return; }
+  const pid = document.getElementById('knowledgeFolderParent').value;
+  try {
+    await window.pywebview.api.create_knowledge(JSON.stringify({title: title, parent_id: pid ? parseInt(pid) : null, is_folder: true}));
+    showToast('✅ 文件夹创建成功'); closeModal('knowledgeFolderModal'); loadKnowledgeTree();
+  } catch(e) { showToast('⚠️ 创建失败'); }
+}
+
+async function deleteKnowledgeDoc(id) {
+  if (!confirm('确定删除此文档？')) return;
+  try { await window.pywebview.api.delete_knowledge(id); showToast('✅ 已删除'); loadKnowledgeDocs(_knowledgeCurrentParent, document.getElementById('knowledgeSearch').value); }
+  catch(e) { showToast('⚠️ 删除失败'); }
+}
+
+async function exportKnowledgeDoc(fmt, id) {
+  try {
+    let result;
+    if (fmt === 'txt') result = JSON.parse(await window.pywebview.api.export_knowledge_txt(id));
+    else if (fmt === 'docx') result = JSON.parse(await window.pywebview.api.export_knowledge_docx(id));
+    else if (fmt === 'xlsx') result = JSON.parse(await window.pywebview.api.export_knowledge_xlsx(id));
+    else if (fmt === 'pptx') result = JSON.parse(await window.pywebview.api.export_knowledge_pptx(id));
+    else { fmt = 'txt'; result = JSON.parse(await window.pywebview.api.export_knowledge_txt(id)); }    if (!result.success) { showToast('⚠️ ' + (result.error || '导出失败')); return; }
+    if (fmt === 'txt') {
+      var saveResult = JSON.parse(await window.pywebview.api.save_text_file(result.content, result.filename, '文本文件', 'txt'));
+    } else {
+      var saveResult = JSON.parse(await window.pywebview.api.save_export_file(result.file_data, result.filename));
+    }
+    if (saveResult.success) {
+      showToast('✅ 导出成功');
+    } else if (saveResult.error !== '用户取消') {
+      showToast('⚠️ ' + (saveResult.error || '保存失败'));
+    }
+  } catch(e) {
+    showToast('⚠️ 导出失败: ' + e.message);
+  }
+}
+
+async function importKnowledgeFile() {
+  try {
+    const result = JSON.parse(await window.pywebview.api.import_knowledge_file(_knowledgeCurrentParent));
+    if (!result.success) {
+      if (result.error !== '用户取消') showToast('⚠️ ' + (result.error || '导入失败'));
+      return;
+    }
+    // Confirm before saving
+    if (!confirm('确认导入 "' + result.title + '"？')) return;
+    showToast('✅ 已导入: ' + result.title);
+    loadKnowledgeDocs(_knowledgeCurrentParent, document.getElementById('knowledgeSearch').value);
+    loadKnowledgeTree();
+    setTimeout(() => openKnowledgeEditor(result.id, true), 300);
+  } catch(e) {
+    showToast('⚠️ 导入失败');
+  }
+}
+
+</script>
+</body>
+</html>

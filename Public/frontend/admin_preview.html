@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeskNotes 管理后台</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #0a0a14;
+  color: #e0e0e0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+}
+
+/* ─── Header ─── */
+.header {
+  background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 100%);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.header h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.3px; }
+.header h1 span { color: #3b82f6; }
+.header-info { font-size: 12px; color: rgba(255,255,255,0.35); }
+.header-info strong { color: rgba(255,255,255,0.6); }
+
+/* ─── Layout ─── */
+.container { max-width: 1200px; margin: 0 auto; padding: 20px 24px; }
+
+/* ─── Stats cards ─── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 10px;
+  padding: 16px 18px;
+  transition: border-color 0.2s;
+}
+.stat-card:hover { border-color: rgba(59,130,246,0.3); }
+.stat-card .label { font-size: 11px; color: rgba(255,255,255,0.35); letter-spacing: 0.5px; text-transform: uppercase; }
+.stat-card .value { font-size: 28px; font-weight: 700; margin-top: 4px; }
+.stat-card .sub { font-size: 11px; color: rgba(255,255,255,0.25); margin-top: 2px; }
+.stat-card.blue .value { color: #3b82f6; }
+.stat-card.green .value { color: #22c55e; }
+.stat-card.yellow .value { color: #eab308; }
+.stat-card.purple .value { color: #a855f7; }
+.stat-card.red .value { color: #ef4444; }
+
+/* ─── Section ─── */
+.section { margin-bottom: 24px; }
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.7);
+  letter-spacing: 0.3px;
+}
+.section-title span { color: rgba(255,255,255,0.25); font-weight: 400; }
+.search-box {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.search-box input {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 6px;
+  padding: 6px 12px;
+  color: #e0e0e0;
+  font-size: 12px;
+  outline: none;
+  width: 200px;
+}
+.search-box input:focus { border-color: rgba(59,130,246,0.4); }
+.search-box input::placeholder { color: rgba(255,255,255,0.2); }
+
+/* ─── Table ─── */
+.table-wrap {
+  background: rgba(255,255,255,0.02);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 10px;
+  overflow: hidden;
+}
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th {
+  text-align: left;
+  padding: 10px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.3);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  background: rgba(255,255,255,0.02);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+tbody td {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+  color: rgba(255,255,255,0.75);
+}
+tbody tr:hover { background: rgba(59,130,246,0.04); }
+tbody tr:last-child td { border-bottom: none; }
+td .badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.badge-blue { background: rgba(59,130,246,0.15); color: #60a5fa; }
+.badge-green { background: rgba(34,197,94,0.15); color: #4ade80; }
+.badge-gray { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.4); }
+td .count-num { font-weight: 600; color: rgba(255,255,255,0.5); }
+td .expand-btn {
+  background: none;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 4px;
+  padding: 2px 8px;
+  color: rgba(255,255,255,0.4);
+  cursor: pointer;
+  font-size: 11px;
+  transition: all 0.15s;
+}
+td .expand-btn:hover { border-color: rgba(59,130,246,0.4); color: #60a5fa; }
+
+/* ─── Expandable detail rows ─── */
+.detail-row { display: none; }
+.detail-row.show { display: table-row; }
+.detail-cell {
+  padding: 0 !important;
+  background: rgba(255,255,255,0.01);
+}
+.detail-inner {
+  padding: 12px 14px 12px 50px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.detail-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+.detail-item:hover { background: rgba(255,255,255,0.03); }
+.detail-item .plat { color: rgba(255,255,255,0.5); min-width: 80px; }
+.detail-item .acct { color: rgba(255,255,255,0.7); }
+.detail-item .pwd {
+  color: rgba(255,255,255,0.2);
+  font-family: monospace;
+  font-size: 11px;
+}
+.detail-empty {
+  font-size: 12px;
+  color: rgba(255,255,255,0.2);
+  padding: 8px;
+}
+
+/* ─── Toast ─── */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.85);
+  color: #e0e0e0;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.08);
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+  z-index: 999;
+}
+.toast.show { opacity: 1; }
+
+/* ─── Login screen (for admin auth) ─── */
+.login-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #0a0a14;
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.login-overlay.show { display: flex; }
+.login-box {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 32px;
+  width: 320px;
+  text-align: center;
+}
+.login-box h2 { font-size: 18px; margin-bottom: 4px; }
+.login-box h2 span { color: #3b82f6; }
+.login-box p { font-size: 12px; color: rgba(255,255,255,0.35); margin-bottom: 20px; }
+.login-box input {
+  width: 100%;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 6px;
+  padding: 10px 14px;
+  color: #e0e0e0;
+  font-size: 14px;
+  outline: none;
+  margin-bottom: 12px;
+}
+.login-box input:focus { border-color: rgba(59,130,246,0.4); }
+.login-box button {
+  width: 100%;
+  background: #3b82f6;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.login-box button:hover { background: #2563eb; }
+.login-error { color: #ef4444; font-size: 12px; margin-top: 8px; display: none; }
+
+/* ─── Status indicator ─── */
+.status-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.status-dot.online { background: #22c55e; }
+.status-dot.offline { background: #ef4444; }
+
+/* ─── Responsive ─── */
+@media (max-width: 768px) {
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .header { flex-direction: column; gap: 6px; align-items: flex-start; }
+  .search-box input { width: 140px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ─── Admin Login (hide when authenticated) ─── -->
+<div class="login-overlay show" id="loginOverlay">
+  <div class="login-box">
+    <h2>🔐 <span>DeskNotes</span> 管理</h2>
+    <p>请输入管理员密码查看后台数据</p>
+    <input type="password" id="adminPwdInput" placeholder="管理员密码" onkeydown="if(event.key==='Enter')adminLogin()">
+    <button onclick="adminLogin()">登录后台</button>
+    <div class="login-error" id="loginError">密码错误，请重试</div>
+  </div>
+</div>
+
+<!-- ─── Header ─── -->
+<div class="header">
+  <div>
+    <h1>📊 <span>DeskNotes</span> 管理后台</h1>
+  </div>
+  <div class="header-info">
+    <span class="status-dot online" id="serverStatusDot"></span>
+    <span id="serverStatusText">服务器运行中</span>
+    &nbsp;·&nbsp; 端口 <strong>8765</strong>
+    &nbsp;·&nbsp; <span id="refreshTime">刚刚更新</span>
+    <button style="background:none;border:1px solid rgba(255,255,255,0.1);border-radius:4px;padding:2px 8px;color:rgba(255,255,255,0.4);cursor:pointer;font-size:11px;margin-left:8px" onclick="refreshData()">🔄 刷新</button>
+  </div>
+</div>
+
+<!-- ─── Main Content ─── -->
+<div class="container" id="mainContent">
+
+  <!-- Stats Cards -->
+  <div class="stats-grid" id="statsGrid">
+    <div class="stat-card blue">
+      <div class="label">👥 注册用户</div>
+      <div class="value" id="statUsers">0</div>
+      <div class="sub">共注册账号</div>
+    </div>
+    <div class="stat-card green">
+      <div class="label">🔑 密码账号</div>
+      <div class="value" id="statAccounts">0</div>
+      <div class="sub">所有用户合计</div>
+    </div>
+    <div class="stat-card yellow">
+      <div class="label">✅ 待办事项</div>
+      <div class="value" id="statTodos">0</div>
+      <div class="sub">已完成: <span id="statTodosDone">0</span></div>
+    </div>
+    <div class="stat-card purple">
+      <div class="label">📎 附件文件</div>
+      <div class="value" id="statAttachments">0</div>
+      <div class="sub">占空间</div>
+    </div>
+  </div>
+
+  <!-- Users Section -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">👥 用户列表 <span id="userCountLabel"></span></div>
+      <div class="search-box">
+        <input type="text" id="userSearch" placeholder="搜索用户..." oninput="filterUsers()">
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:40px">#</th>
+            <th>用户名</th>
+            <th>注册时间</th>
+            <th style="text-align:center">密码账号</th>
+            <th style="text-align:center">待办</th>
+            <th style="text-align:center">完成率</th>
+            <th style="text-align:center">附件</th>
+            <th style="text-align:center;width:80px">操作</th>
+          </tr>
+        </thead>
+        <tbody id="userTableBody">
+          <!-- Rows rendered by JS -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Global Data Overview -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">📋 全局数据总览</div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>指标</th>
+            <th>数值</th>
+            <th>说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>总用户数</td><td id="ovUsers">0</td><td style="color:rgba(255,255,255,0.3)">已注册的用户账号数</td></tr>
+          <tr><td>总密码账号</td><td id="ovAccounts">0</td><td style="color:rgba(255,255,255,0.3)">所有用户保存的密码条目总数</td></tr>
+          <tr><td>总待办事项</td><td id="ovTodos">0</td><td style="color:rgba(255,255,255,0.3)">所有用户的待办事项总数</td></tr>
+          <tr><td>已完成待办</td><td id="ovTodosDone">0</td><td style="color:rgba(255,255,255,0.3)">已完成的事项</td></tr>
+          <tr><td>总体完成率</td><td id="ovRate">0%</td><td style="color:rgba(255,255,255,0.3)">完成事项 / 总事项</td></tr>
+          <tr><td>总附件数</td><td id="ovAttachments">0</td><td style="color:rgba(255,255,255,0.3)">上传的文件总数</td></tr>
+          <tr><td>数据库路径</td><td colspan="2" id="ovDbPath" style="color:rgba(255,255,255,0.3);font-size:11px;font-family:monospace">server_data/desknotes_server.db</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Toast ─── -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── Mock data for prototype ───
+const MOCK_DATA = {
+  stats: {
+    total_users: 5,
+    total_accounts: 42,
+    total_todos: 128,
+    todos_completed: 79,
+    total_attachments: 16,
+    db_path: "server_data/desknotes_server.db"
+  },
+  users: [
+    {
+      id: 1, username: "张三", created_at: "2026-06-15 09:23:11",
+      accounts_count: 15, todos_count: 36, todos_done: 24, attachments_count: 5,
+      accounts: [
+        { platform: "GitHub", username: "zhangsan_dev", password: "pass123" },
+        { platform: "企业微信", username: "zhangsan@company.com", password: "wx_pass_001" },
+        { platform: "AWS", username: "zhangsan@company.com", password: "aws_pwd_2026" },
+        { platform: "阿里云", username: "zhangsan", password: "ali_123456" },
+        { platform: "Jira", username: "zhangsan", password: "jira_pass" }
+      ]
+    },
+    {
+      id: 2, username: "李四", created_at: "2026-06-16 14:05:33",
+      accounts_count: 12, todos_count: 28, todos_done: 19, attachments_count: 3,
+      accounts: [
+        { platform: "GitLab", username: "lisi", password: "gl_pass_001" },
+        { platform: "钉钉", username: "lisi@company.com", password: "dd_123" }
+      ]
+    },
+    {
+      id: 3, username: "王五", created_at: "2026-06-18 10:30:00",
+      accounts_count: 8, todos_count: 22, todos_done: 15, attachments_count: 4,
+      accounts: [
+        { platform: "百度云", username: "wangwu", password: "bd_2026" },
+        { platform: "腾讯云", username: "wangwu_dev", password: "tx_pwd" }
+      ]
+    },
+    {
+      id: 4, username: "赵六", created_at: "2026-06-20 16:42:55",
+      accounts_count: 5, todos_count: 18, todos_done: 8, attachments_count: 2,
+      accounts: []
+    },
+    {
+      id: 5, username: "陈七", created_at: "2026-07-01 08:15:22",
+      accounts_count: 2, todos_count: 24, todos_done: 13, attachments_count: 2,
+      accounts: [
+        { platform: "飞书", username: "chenqi@company.com", password: "fs_123456" }
+      ]
+    }
+  ]
+};
+
+let ADMIN_PASSWORD = "admin123";  // 上线后改为从服务端验证
+let _authenticated = false;
+let _currentData = null;
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ─── Admin Login ───
+function adminLogin() {
+  const pwd = document.getElementById('adminPwdInput').value;
+  if (pwd === ADMIN_PASSWORD) {
+    _authenticated = true;
+    document.getElementById('loginOverlay').classList.remove('show');
+    showToast('✅ 登录成功');
+    loadData();
+  } else {
+    document.getElementById('loginError').style.display = 'block';
+    setTimeout(() => document.getElementById('loginError').style.display = 'none', 2000);
+  }
+}
+
+// ─── Load & Render Data ───
+function loadData() {
+  // In prototype, use mock data
+  // In production: fetch from server API
+  _currentData = MOCK_DATA;
+  renderAll(MOCK_DATA);
+  document.getElementById('refreshTime').textContent = new Date().toLocaleTimeString();
+}
+
+function renderAll(data) {
+  renderStats(data.stats);
+  renderUsers(data.users);
+  renderOverview(data.stats);
+}
+
+function renderStats(stats) {
+  document.getElementById('statUsers').textContent = stats.total_users;
+  document.getElementById('statAccounts').textContent = stats.total_accounts;
+  document.getElementById('statTodos').textContent = stats.total_todos;
+  document.getElementById('statTodosDone').textContent = stats.todos_completed;
+  document.getElementById('statAttachments').textContent = stats.total_attachments;
+}
+
+function renderUsers(users) {
+  const tbody = document.getElementById('userTableBody');
+  document.getElementById('userCountLabel').textContent = `（${users.length} 人）`;
+  tbody.innerHTML = users.map((u, i) => `
+    <tr>
+      <td style="color:rgba(255,255,255,0.25)">${u.id}</td>
+      <td><strong style="color:rgba(255,255,255,0.85)">${u.username}</strong></td>
+      <td style="color:rgba(255,255,255,0.35);font-size:12px">${u.created_at}</td>
+      <td style="text-align:center"><span class="badge ${u.accounts_count > 0 ? 'badge-blue' : 'badge-gray'}">${u.accounts_count}</span></td>
+      <td style="text-align:center"><span class="badge ${u.todos_count > 0 ? 'badge-green' : 'badge-gray'}">${u.todos_count}</span></td>
+      <td style="text-align:center">
+        <span class="count-num">${u.todos_count > 0 ? Math.round(u.todos_done / u.todos_count * 100) : 0}%</span>
+      </td>
+      <td style="text-align:center"><span class="count-num">${u.attachments_count}</span></td>
+      <td style="text-align:center">
+        <button class="expand-btn" onclick="toggleDetail(${u.id})">👁 查看</button>
+      </td>
+    </tr>
+    <tr class="detail-row" id="detail-${u.id}">
+      <td colspan="8" class="detail-cell">
+        <div class="detail-inner">
+          ${u.accounts.length > 0 ? u.accounts.map(a => `
+            <div class="detail-item">
+              <span class="plat">${a.platform}</span>
+              <span class="acct">${a.username}</span>
+              <span class="pwd">${'•'.repeat(Math.min(a.password.length, 16))}</span>
+            </div>
+          `).join('') : '<div class="detail-empty">暂无密码账号</div>'}
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderOverview(stats) {
+  document.getElementById('ovUsers').textContent = stats.total_users;
+  document.getElementById('ovAccounts').textContent = stats.total_accounts;
+  document.getElementById('ovTodos').textContent = stats.total_todos;
+  document.getElementById('ovTodosDone').textContent = stats.todos_completed;
+  const rate = stats.total_todos > 0 ? Math.round(stats.todos_completed / stats.total_todos * 100) : 0;
+  document.getElementById('ovRate').textContent = rate + '%';
+  document.getElementById('ovAttachments').textContent = stats.total_attachments;
+  document.getElementById('ovDbPath').textContent = stats.db_path;
+}
+
+// ─── Toggle detail ───
+function toggleDetail(userId) {
+  const row = document.getElementById(`detail-${userId}`);
+  row.classList.toggle('show');
+}
+
+// ─── Filter users ───
+function filterUsers() {
+  const q = document.getElementById('userSearch').value.toLowerCase();
+  if (!_currentData) return;
+  const filtered = _currentData.users.filter(u => u.username.toLowerCase().includes(q));
+  renderUsers(filtered);
+}
+
+// ─── Refresh ───
+function refreshData() {
+  document.getElementById('refreshTime').textContent = '更新中...';
+  setTimeout(() => {
+    loadData();
+    showToast('✅ 数据已刷新');
+  }, 300);
+}
+
+// ─── Keyboard shortcut ───
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !_authenticated) {
+    document.getElementById('adminPwdInput').blur();
+  }
+});
+
+// ─── Init demo (auto-login for prototype) ───
+_authenticated = true; document.getElementById('loginOverlay').classList.remove('show'); loadData();
+</script>
+</body>
+</html>
